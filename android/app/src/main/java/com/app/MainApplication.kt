@@ -9,7 +9,10 @@ package com.app
 import android.app.Application
 import android.content.res.Configuration
 import android.media.AudioAttributes
+import com.oney.WebRTCModule.EglUtils
 import com.oney.WebRTCModule.WebRTCModuleOptions
+import com.oney.WebRTCModule.webrtcutils.H264AndSoftwareVideoDecoderFactory
+import org.webrtc.BaselineH264EncoderFactory
 import org.webrtc.audio.JavaAudioDeviceModule
 import com.app.utils.ESPAppUtilityModule
 import com.app.utils.BackupTimerChoreographerProvider
@@ -27,6 +30,7 @@ import com.app.oauth.ESPOauthModule
 import com.app.provisioning.ESPProvModule
 import com.app.mqtt.ESPMQTTModule
 import com.app.restart.ESPAppRestartModule
+import com.app.network.ESPNetworkBindingModule
 import com.app.softap.ESPSoftAPModule
 import com.app.wechat.WeChatModuleProvider
 import com.facebook.react.PackageList
@@ -130,6 +134,13 @@ class MainApplication : Application(), ReactApplication {
                     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
                         emptyList()
                 })
+                // Binds the process to Wi-Fi during local (LAN) WebRTC attempts.
+                add(object : ReactPackage {
+                    override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
+                        listOf(ESPNetworkBindingModule(reactContext))
+                    override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
+                        emptyList()
+                })
                 // WeChat login — contributes the module on the CN flavor only
                 // (no-op provider on global). See com.app.wechat.WeChatModuleProvider.
                 add(object : ReactPackage {
@@ -161,6 +172,13 @@ class MainApplication : Application(), ReactApplication {
         webrtcOptions.audioDeviceModule = JavaAudioDeviceModule.builder(this)
             .setAudioAttributes(audioAttributes)
             .createAudioDeviceModule()
+        // Phone camera -> ESP32 camera screen: the device decodes H.264 Baseline only, and
+        // some hardware encoders (MediaTek) default to High unless the profile is set
+        // explicitly. Both factories must be given, or WebRTCModule replaces both with its
+        // defaults.
+        val eglContext = EglUtils.getRootEglBaseContext()
+        webrtcOptions.videoEncoderFactory = BaselineH264EncoderFactory(eglContext)
+        webrtcOptions.videoDecoderFactory = H264AndSoftwareVideoDecoderFactory(eglContext)
 
         super.onCreate()
         // Before React Native starts: keeps JS timers (and so fetch) running while

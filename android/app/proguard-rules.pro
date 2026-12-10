@@ -91,6 +91,14 @@
 
 -dontwarn org.webrtc.**
 
+# ============================================================
+# Expo records: RecordTypeConverter reads @Field.key by reflection.
+# R8 renames the annotation and every record argument fails with
+# "cannot be cast to type ..." / NullPointerException in release.
+# Upstream fix expo/expo#51206 (not in expo-modules-core 55.x yet).
+# ============================================================
+-keep @interface expo.modules.kotlin.records.Field { *; }
+
 # Add any project specific keep options here:
 
 # expo-modules-core: native option objects (for example expo-web-browser's

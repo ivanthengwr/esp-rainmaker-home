@@ -30,6 +30,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- Camera two-way talk: lets InCallManager put the phone in communication mode and
+         on the loudspeaker. Without it AudioService refuses setMode() and
+         setSpeakerphoneOn(), the session stays in MODE_NORMAL and the platform echo
+         canceller has no call to work on. Granted at install, no prompt. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <queries>
         <intent>
