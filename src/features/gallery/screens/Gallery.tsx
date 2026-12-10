@@ -24,6 +24,11 @@ import { ChevronLeft, Play, ImageOff, X, Cloud, HardDrive, Trash2, Check } from 
 
 import { useGallery } from "@features/gallery/hooks/useGallery";
 import { useRecordings } from "@features/gallery/hooks/useRecordings";
+import { useCloudGallery } from "@features/gallery/hooks/useCloudGallery";
+import CloudVideoPlayer from "@features/gallery/components/CloudVideoPlayer";
+import { useCloudRecordingPlayer } from "@features/gallery/hooks/useCloudRecordingPlayer";
+import { getResolvedActiveSdk } from "@config/sdk.config";
+import { ESPRMNeo_BASE_SDK_ID } from "@config/sdk.identifiers";
 import ZoomableImage from "@shared/components/ZoomableImage";
 import {
   GALLERY_FILTER_ALL,
@@ -58,6 +63,10 @@ interface Tile {
    * Undefined for KVS recordings, which aren't deletable via the file API.
    */
   fileId?: string;
+  /** S3 copy of a camera photo (Neo cloud gallery); deletable from the bucket. */
+  cloudPhotoId?: string;
+  /** S3 copy of a camera recording (Neo cloud gallery); deletable from the bucket. */
+  cloudRecId?: string;
 }
 
 /**
@@ -71,19 +80,24 @@ const Gallery: React.FC = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id, device } = useLocalSearchParams<{ id: string; device?: string }>();
+  // RainMaker Neo has no file API: the gallery is the node's prefix in the
+  // deployment's S3 bucket (copies the camera uploaded on request). Classic
+  // keeps its snapshot (/user/file) and KVS recording sources.
+  const isNeo = getResolvedActiveSdk() === ESPRMNeo_BASE_SDK_ID;
   const {
     files,
     loading: snapLoading,
     error: snapError,
     refresh: snapRefresh,
     deleteFile,
-  } = useGallery(id);
+  } = useGallery(isNeo ? "" : id);
   const {
     thumbnails,
     loading: recLoading,
     error: recError,
     refresh: recRefresh,
-  } = useRecordings(id);
+  } = useRecordings(isNeo ? "" : id);
+  const cloud = useCloudGallery(isNeo ? id : "");
 
   const [filter, setFilter] = useState<GalleryFilter>(GALLERY_FILTER_ALL);
   const [selectedTile, setSelectedTile] = useState<Tile | null>(null);
@@ -91,12 +105,39 @@ const Gallery: React.FC = () => {
   // Multi-select mode: entered via long-press, holds the selected deletable ids.
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  /** Cloud recording being downloaded / played (Neo). */
+  const cloudPlayer = useCloudRecordingPlayer(cloud.urlFor);
   const { width } = useWindowDimensions();
   const tileSize = Math.floor((width - GRID_GAP * (GRID_COLUMNS + 1)) / GRID_COLUMNS);
 
   // Build the displayed tiles from both sources according to the active filter.
   const tiles = useMemo<Tile[]>(() => {
     const out: Tile[] = [];
+    if (isNeo) {
+      if (filter === GALLERY_FILTER_ALL || filter === GALLERY_MEDIA_TYPE_IMAGE) {
+        for (const p of cloud.photos) {
+          out.push({
+            id: `photo-${p.photoId}`,
+            uri: cloud.urlFor(p.thumbKey ?? p.key) ?? undefined,
+            isVideo: false,
+            source: GALLERY_SOURCE_CLOUD,
+            cloudPhotoId: p.photoId,
+          });
+        }
+      }
+      if (filter === GALLERY_FILTER_ALL || filter === GALLERY_MEDIA_TYPE_VIDEO) {
+        for (const r of cloud.recordings) {
+          out.push({
+            id: `rec-${r.recId}`,
+            uri: r.posterKey ? cloud.urlFor(r.posterKey) ?? undefined : undefined,
+            isVideo: true,
+            source: GALLERY_SOURCE_CLOUD,
+            cloudRecId: r.recId,
+          });
+        }
+      }
+      return out;
+    }
     if (filter === GALLERY_FILTER_ALL || filter === GALLERY_MEDIA_TYPE_IMAGE) {
       for (const f of files) {
         if (f.mediaType === GALLERY_MEDIA_TYPE_IMAGE)
@@ -118,18 +159,51 @@ const Gallery: React.FC = () => {
       );
     }
     return out;
-  }, [files, thumbnails, filter]);
+  }, [isNeo, cloud, files, thumbnails, filter]);
 
-  const loading = snapLoading || recLoading;
+  const loading = isNeo ? cloud.loading : snapLoading || recLoading;
   // Only surface an error if everything failed and there is nothing to show.
-  const error = snapError && recError && tiles.length === 0 ? snapError : null;
+  const error = isNeo
+    ? (cloud.error && tiles.length === 0 ? cloud.error : null)
+    : (snapError && recError && tiles.length === 0 ? snapError : null);
 
   /**
    * Refreshes both snapshot and recording sources.
    * @returns Resolves when both refreshes settle.
    */
   const refresh = async (): Promise<void> => {
+    if (isNeo) {
+      await cloud.refresh();
+      return;
+    }
     await Promise.allSettled([snapRefresh(), recRefresh()]);
+  };
+
+  /** Opens the cloud player for a recording tile. */
+  const playCloudTile = (recId: string): Promise<void> => {
+    const rec = cloud.recordings.find((r) => r.recId === recId);
+    return rec ? cloudPlayer.play(rec) : Promise.resolve();
+  };
+
+  /** Whether a tile can be deleted from where it lives. */
+  const isDeletable = (tile: Tile): boolean =>
+    !!tile.fileId || !!tile.cloudPhotoId || !!tile.cloudRecId;
+
+  /**
+   * Deletes one tile from its store: RainMaker file storage (Classic) or the
+   * node's S3 prefix (Neo photo or recording).
+   * @param tile - The tile to delete.
+   */
+  const deleteTile = async (tile: Tile): Promise<void> => {
+    if (tile.fileId) {
+      await deleteFile(tile.fileId);
+    } else if (tile.cloudPhotoId) {
+      const photo = cloud.photos.find((p) => p.photoId === tile.cloudPhotoId);
+      if (photo) await cloud.deletePhoto(photo);
+    } else if (tile.cloudRecId) {
+      const rec = cloud.recordings.find((r) => r.recId === tile.cloudRecId);
+      if (rec) await cloud.deleteRecording(rec);
+    }
   };
 
   /**
@@ -143,7 +217,7 @@ const Gallery: React.FC = () => {
    * @param tile - The tile to delete.
    */
   const handleDelete = (tile: Tile): void => {
-    if (!tile.fileId) return;
+    if (!isDeletable(tile)) return;
     Alert.alert(
       "Delete this item?",
       "It will be permanently removed from cloud storage.",
@@ -155,7 +229,7 @@ const Gallery: React.FC = () => {
           onPress: async () => {
             setDeleting(true);
             try {
-              await deleteFile(tile.fileId!);
+              await deleteTile(tile);
               setSelectedTile(null);
             } catch (e) {
               Alert.alert(
@@ -179,7 +253,7 @@ const Gallery: React.FC = () => {
 
   /** Toggles a tile's membership in the current selection. */
   const toggleSelected = (tile: Tile): void => {
-    if (!tile.fileId) return;
+    if (!isDeletable(tile)) return;
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(tile.id)) next.delete(tile.id);
@@ -190,7 +264,7 @@ const Gallery: React.FC = () => {
 
   /** Long-press a deletable tile to enter selection mode with it selected. */
   const handleLongPress = (tile: Tile): void => {
-    if (!tile.fileId) return;
+    if (!isDeletable(tile)) return;
     setSelectionMode(true);
     setSelectedIds((prev) => new Set(prev).add(tile.id));
   };
@@ -212,7 +286,12 @@ const Gallery: React.FC = () => {
           style: "destructive",
           onPress: async () => {
             setDeleting(true);
-            const results = await Promise.allSettled(ids.map((id) => deleteFile(id)));
+            const results = await Promise.allSettled(
+              ids.map((tileId) => {
+                const tile = tiles.find((t) => t.id === tileId);
+                return tile ? deleteTile(tile) : Promise.reject(new Error("gone"));
+              })
+            );
             setDeleting(false);
             exitSelection();
             const failed = results.filter((r) => r.status === "rejected").length;
@@ -231,7 +310,9 @@ const Gallery: React.FC = () => {
       onPress={() =>
         selectionMode
           ? toggleSelected(item)
-          : item.uri && setSelectedTile(item)
+          : item.cloudRecId
+            ? void playCloudTile(item.cloudRecId)
+            : item.uri && setSelectedTile(item)
       }
       onLongPress={() => handleLongPress(item)}
       {...testProps(`gallery_tile_${item.id}`)}
@@ -257,7 +338,7 @@ const Gallery: React.FC = () => {
         )}
       </View>
       {/* Selection check (multi-select mode, deletable items only) */}
-      {selectionMode && item.fileId ? (
+      {selectionMode && isDeletable(item) ? (
         <View
           style={[
             styles.selectCheck,
@@ -347,6 +428,14 @@ const Gallery: React.FC = () => {
         />
       )}
 
+      <CloudVideoPlayer
+        visible={cloudPlayer.video !== null}
+        uri={cloudPlayer.uri}
+        progress={cloudPlayer.progress}
+        title={cloudPlayer.video?.title ?? ""}
+        onClose={cloudPlayer.close}
+      />
+
       <Modal visible={!!selectedTile} transparent onRequestClose={() => setSelectedTile(null)}>
         <GestureHandlerRootView style={styles.viewer}>
           {selectedTile?.uri ? <ZoomableImage uri={selectedTile.uri} /> : null}
@@ -357,7 +446,7 @@ const Gallery: React.FC = () => {
           >
             <X size={28} color="#fff" />
           </Pressable>
-          {selectedTile?.fileId ? (
+          {selectedTile && isDeletable(selectedTile) ? (
             <Pressable
               style={[styles.viewerDelete, { top: insets.top + 8 }]}
               onPress={() => selectedTile && handleDelete(selectedTile)}

@@ -8,8 +8,13 @@ import "react-native-get-random-values";
 import { RTCSessionDescription, RTCIceCandidate } from "react-native-webrtc";
 
 import ESPLocalControlAdapter from "@native-adaptors/implementations/ESPLocalControlAdapter";
+import type { ESPLocalControlSessionOptions } from "@native-adaptors/interfaces/ESPLocalControlInterface";
 import {
   ESPRM_WEBRTC_SIGNAL_ENDPOINT,
+  RMAKER_LOCAL_CTRL_PROTOCOL,
+  RMAKER_LOCAL_CTRL_SESSION_ENDPOINT,
+  RMAKER_LOCAL_CTRL_VERSION_ENDPOINT,
+  RMAKER_LOCAL_CTRL_VERSION_KEY,
   WEBRTC_LOCAL_POLL_INTERVAL_FAST_MS,
   WEBRTC_LOCAL_POLL_INTERVAL_SLOW_MS,
   WEBRTC_LOCAL_POLL_TIMEOUT_MS,
@@ -34,6 +39,20 @@ import {
 
 const LOG_PREFIX = "[LocalSignalingClient]";
 
+/**
+ * Base URL each node's native local-control session was last established
+ * against. The native module's `isConnected(nodeId)` only checks that *some*
+ * session exists for the node — it cannot see that the device's IP changed
+ * (e.g. hotspot → router), so after a network change it keeps returning `true`
+ * while every send goes to the dead address. Tracking the connected URL on the
+ * JS side lets `open()` force a reconnect the moment discovery hands us a
+ * different address, which also refreshes the POP captured at connect time.
+ * Lives and dies with the JS runtime, exactly like the native session state.
+ */
+const nativeSessionBaseUrls = new Map<string, string>();
+/** Connects in flight per node, so a pre-warm and a play attempt share one handshake. */
+const nativeSessionConnects = new Map<string, Promise<void>>();
+
 /** Configuration for the local-control signaling client. */
 export interface LocalSignalingClientConfig {
   /** RainMaker node id (also the local-control device handle). */
@@ -44,6 +63,25 @@ export interface LocalSignalingClientConfig {
   securityType: number;
   /** Proof of possession; pass "" (never null/undefined) when not required. */
   pop?: string;
+  /** Discovery protocol tag; `rmaker_local_ctrl` selects the RainMaker Neo endpoints. */
+  protocol?: string;
+}
+
+/**
+ * Session endpoints for the native local-control module. RainMaker Neo
+ * firmware serves `rmaker_local_ctrl/session` + `/version`; classic
+ * `esp_local_ctrl` nodes use the module's built-in defaults (undefined).
+ * @param protocol - Transport protocol tag from LAN discovery.
+ * @returns Connect options, or undefined for the classic defaults.
+ */
+function sessionOptionsFor(protocol?: string): ESPLocalControlSessionOptions | undefined {
+  if (protocol !== RMAKER_LOCAL_CTRL_PROTOCOL) return undefined;
+  return {
+    protocol,
+    sessionPath: RMAKER_LOCAL_CTRL_SESSION_ENDPOINT,
+    versionPath: RMAKER_LOCAL_CTRL_VERSION_ENDPOINT,
+    versionKey: RMAKER_LOCAL_CTRL_VERSION_KEY,
+  };
 }
 
 /**
@@ -66,6 +104,7 @@ export class LocalSignalingClient {
   private pollFailures = 0;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private pollStartedAt = 0;
+  private pollingStopped = false;
   /** Serializes device round-trips — the native session must not interleave. */
   private sendChain: Promise<unknown> = Promise.resolve();
 
@@ -125,25 +164,77 @@ export class LocalSignalingClient {
    */
   async open(): Promise<void> {
     if (this.opened || this.closed) return;
-    const { nodeId, baseUrl, securityType, pop } = this.config;
     try {
-      const connected = await ESPLocalControlAdapter.isConnected(nodeId);
-      if (!connected) {
-        await ESPLocalControlAdapter.connect(
-          nodeId,
-          baseUrl,
-          securityType,
-          pop ?? "",
-          undefined,
-        );
-      }
+      await LocalSignalingClient.ensureNativeSession(this.config);
       this.opened = true;
       this.emit("open");
-      if (__DEV__) console.log(`${LOG_PREFIX} session ready for ${nodeId}`);
+      if (__DEV__) console.log(`${LOG_PREFIX} session ready for ${this.config.nodeId}`);
     } catch (err) {
       this.emit("error", err);
       throw err;
     }
+  }
+
+  /**
+   * Establishes the secure local-control session ahead of a play, so the
+   * ~0.6 s Security2 handshake is paid while the camera screen is being looked
+   * at rather than after the play tap. Safe to call repeatedly; failures are
+   * swallowed (the play attempt will retry and report).
+   * @param config - Local transport of the node.
+   */
+  static prewarm(config: LocalSignalingClientConfig): void {
+    LocalSignalingClient.ensureNativeSession(config).catch((err) => {
+      if (__DEV__) console.log(`${LOG_PREFIX} prewarm failed for ${config.nodeId}:`, String(err));
+    });
+  }
+
+  /**
+   * Ensures the native session for the node is up against the given address,
+   * sharing one in-flight handshake between callers.
+   * @param config - Local transport of the node.
+   */
+  private static async ensureNativeSession(config: LocalSignalingClientConfig): Promise<void> {
+    const { nodeId, baseUrl, securityType, pop, protocol } = config;
+    const inFlight = nativeSessionConnects.get(nodeId);
+    if (inFlight) {
+      await inFlight;
+      if (nativeSessionBaseUrls.get(nodeId) === baseUrl) return;
+    }
+    // Reuse the native session only when it was established against the
+    // address we are about to use. `isConnected` alone is not enough: it
+    // reports a session for the node regardless of which IP it points at,
+    // so after a network change it happily green-lights sends to the dead
+    // address (and the stale POP with it).
+    const connected =
+      nativeSessionBaseUrls.get(nodeId) === baseUrl &&
+      (await ESPLocalControlAdapter.isConnected(nodeId));
+    if (connected) return;
+    if (__DEV__) {
+      const prev = nativeSessionBaseUrls.get(nodeId);
+      if (prev && prev !== baseUrl) {
+        console.log(`${LOG_PREFIX} address changed ${prev} -> ${baseUrl}, reconnecting`);
+      }
+    }
+    // Neo nodes serve the rmaker_local_ctrl/* session endpoints; passing
+    // them explicitly keeps the classic esp_local_ctrl defaults for others.
+    const connect = ESPLocalControlAdapter.connect(
+      nodeId,
+      baseUrl,
+      securityType,
+      pop ?? "",
+      undefined,
+      sessionOptionsFor(protocol),
+    ).then(() => {
+      nativeSessionBaseUrls.set(nodeId, baseUrl);
+    }).catch((err) => {
+      // Don't trust a failed connect attempt as a reusable session.
+      nativeSessionBaseUrls.delete(nodeId);
+      throw err;
+    }).finally(() => {
+      if (nativeSessionConnects.get(nodeId) === connect) nativeSessionConnects.delete(nodeId);
+    });
+    nativeSessionConnects.set(nodeId, connect);
+    await connect;
   }
 
   /**
@@ -228,10 +319,32 @@ export class LocalSignalingClient {
   }
 
   /**
+   * Returns true when a local ICE candidate is worth sending to the device.
+   * Each send is a fragmented secure round trip on the device's httpd, so
+   * candidates that can never form a working pair on a LAN are dropped:
+   * TCP candidates (the firmware negotiates UDP only) and IPv6 link-local
+   * addresses (not routable to the device's socket).
+   * @param candidate - Local ICE candidate.
+   */
+  static isCandidateUseful(candidate: RTCIceCandidate): boolean {
+    const line = (candidate.candidate || "").toLowerCase();
+    if (!line) return false;
+    if (line.includes(" tcp ") || line.includes("tcptype")) return false;
+    if (line.includes(" fe80:")) return false;
+    return true;
+  }
+
+  /**
    * Sends a local ICE candidate and processes any piggybacked messages.
+   * Useless candidates (TCP, link-local) are dropped to keep the serialized
+   * local-control session free for polling.
    * @param candidate - Local ICE candidate.
    */
   sendIceCandidate(candidate: RTCIceCandidate): void {
+    if (!LocalSignalingClient.isCandidateUseful(candidate)) {
+      if (__DEV__) console.log(`${LOG_PREFIX} dropping candidate: ${candidate.candidate}`);
+      return;
+    }
     const json = JSON.stringify({
       candidate: candidate.candidate,
       sdpMid: candidate.sdpMid,
@@ -288,11 +401,11 @@ export class LocalSignalingClient {
    * slows down.
    */
   private startPolling(): void {
-    if (this.pollTimer || this.closed) return;
+    if (this.pollTimer || this.closed || this.pollingStopped) return;
     this.pollStartedAt = Date.now();
 
     const tick = async (): Promise<void> => {
-      if (this.closed) return;
+      if (this.closed || this.pollingStopped) return;
       if (Date.now() - this.pollStartedAt > WEBRTC_LOCAL_POLL_TIMEOUT_MS) {
         if (__DEV__) console.log(`${LOG_PREFIX} poll timeout`);
         return;
@@ -311,7 +424,7 @@ export class LocalSignalingClient {
           return;
         }
       }
-      if (this.closed) return;
+      if (this.closed || this.pollingStopped) return;
       const interval = this.answerReceived
         ? WEBRTC_LOCAL_POLL_INTERVAL_SLOW_MS
         : WEBRTC_LOCAL_POLL_INTERVAL_FAST_MS;
@@ -319,6 +432,21 @@ export class LocalSignalingClient {
     };
 
     this.pollTimer = setTimeout(tick, WEBRTC_LOCAL_POLL_INTERVAL_FAST_MS);
+  }
+
+  /**
+   * Stops the signaling poll loop without closing the client. Call this the
+   * moment the peer connection reaches `connected` — signaling is complete and
+   * every further poll is a wasted secure round trip on the device's httpd
+   * while it is busy encoding video.
+   */
+  stopPolling(): void {
+    this.pollingStopped = true;
+    if (this.pollTimer) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
+    if (__DEV__) console.log(`${LOG_PREFIX} polling stopped (peer connected)`);
   }
 
   /** Stops polling and releases the client; emits `close`. */

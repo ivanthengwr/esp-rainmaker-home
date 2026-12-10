@@ -21,6 +21,7 @@ import {
   ESPRMNEO_USER_LOG_ASSUME_ROLE_PREFIX,
 } from "../constants";
 import { throwNormalizedRmneoError } from "./sharedHelpers";
+import { findSdkHomeGroupInStore } from "./userHelpers";
 
 /** Neo per-node assumed-roles only allow these service names. */
 type ServiceName = (typeof ESPRMNEO_ASSUME_ROLE_SUPPORTED_SERVICES)[number];
@@ -63,17 +64,28 @@ function readRequestedServices(request: ESPCDFAssumeRoleRequest): ServiceName[] 
 }
 
 /**
- * Returns `groupIds[0]` when set, otherwise the current CDF home id.
+ * Returns `groupIds[0]` when set, otherwise the home in the CDF store that lists
+ * the node (on the home or one of its rooms), otherwise the current CDF home id.
+ *
+ * The store lookup matters when the node is not in the selected home, e.g. a
+ * camera opened from a notification while another home is selected: the
+ * assumed-roles route rejects a group the node does not belong to.
  * @param request - CDF assume-role request.
+ * @param nodeId - Node the credentials are for.
  * @returns Top-level group id for the assume-role route.
- * @throws {Error} When neither is available.
+ * @throws {Error} When none is available.
  */
-function resolveAssumeRoleGroupId(request: ESPCDFAssumeRoleRequest): string {
+function resolveAssumeRoleGroupId(
+  request: ESPCDFAssumeRoleRequest,
+  nodeId: string,
+): string {
   const fromRequest = request.groupIds?.[0];
   if (fromRequest) {
     return fromRequest;
   }
-  const homeId = ESPCDF.instance?.getCurrentHome()?.id;
+  const homeId =
+    findSdkHomeGroupInStore(nodeId)?.groupId ??
+    ESPCDF.instance?.getCurrentHome()?.id;
   if (!homeId) {
     throw new Error(ESPRMNEO_USER_ERR_ASSUME_ROLE_GROUP_NOT_FOUND);
   }
@@ -94,7 +106,7 @@ export async function getAssumeRoleCreds(
   const services = readRequestedServices(request);
 
   try {
-    const groupId = resolveAssumeRoleGroupId(request);
+    const groupId = resolveAssumeRoleGroupId(request, nodeId);
 
     const sdkCreds = await esprmneoUser.assumeRole("", "", "", {
       services,

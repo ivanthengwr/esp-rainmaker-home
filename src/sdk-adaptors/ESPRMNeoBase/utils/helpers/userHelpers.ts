@@ -130,7 +130,7 @@ export async function searchRmneoBleDevicesByCustomerId(
  * @param nodeId - Node id to resolve.
  * @returns The SDK group behind the store's home entity, or undefined.
  */
-function findSdkHomeGroupInStore(nodeId: string): ESPRMNeoGroup | undefined {
+export function findSdkHomeGroupInStore(nodeId: string): ESPRMNeoGroup | undefined {
   const homes = ESPCDF.instance?.groupStore?.groupsList ?? [];
   for (const home of homes) {
     const raw = home._raw as unknown;

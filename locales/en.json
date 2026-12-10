@@ -40,6 +40,12 @@
         "feature": "Two-way talk with a camera device",
         "purpose": "The microphone opens when the live view starts but stays muted. Your voice is sent to the camera device only while the mic button in the live view is on. Nothing is recorded or stored by the app."
       },
+      "phoneCameraFeed": {
+        "title": "Allow camera access?",
+        "permissions": "Camera",
+        "feature": "Showing your phone camera on a camera device's screen",
+        "purpose": "The camera opens only when you turn on the phone camera button in the live view. The video goes to that camera device's screen while the button is on and stops when you turn it off. Nothing is recorded or stored by the app."
+      },
       "photos": {
         "title": "Allow access to photos?",
         "permissions": "Photos and media",
@@ -1134,6 +1140,168 @@
       },
       "loading": "Connecting video ...",
       "gallery": "Camera Gallery",
+      "recording": {
+        "record": "Record",
+        "stop": "Stop recording",
+        "recording": "REC",
+        "recordings": "Recordings",
+        "empty": "No recordings on the SD card",
+        "play": "Play",
+        "pause": "Pause",
+        "buffering": "Buffering...",
+        "backToLive": "Back to live",
+        "delete": "Delete recording",
+        "deleteConfirm": "Delete this recording from the SD card? This cannot be undone.",
+        "unsyncedClock": "Unsynced clock",
+        "noAudio": "No audio",
+        "loadMore": "Load more",
+        "close": "Close",
+        "cancel": "Cancel",
+        "share": "Share recording",
+        "exporting": "Preparing video…",
+        "exportProgress": "Copying from the camera's SD card: {{done}} of {{total}}",
+        "shareTitle": "Share recording",
+        "offlineHint": "Not streaming: showing the camera's last reported list. Play or share starts the stream.",
+        "sourcePhone": "On this phone",
+        "sourceSd": "Camera SD card",
+        "sourceSdLan": "Camera SD card · over Wi-Fi",
+        "sourceSdRemote": "Camera SD card · over internet",
+        "sourceCloud": "Cloud storage",
+        "onCamera": "On camera SD card",
+        "savedTag": "Saved on phone",
+        "shareShort": "Share",
+        "deleteShort": "Delete",
+        "download": "Save to phone",
+        "downloading": "Saving to phone…",
+        "saved": "Saved to this phone",
+        "onThisPhone": "On this phone",
+        "deleteLocal": "Remove from phone",
+        "deleteLocalConfirm": "Remove this copy from the phone? The recording stays on the camera's SD card unless deleted there.",
+        "noLocalPlayer": "Cannot play this file",
+        "viaLan": "Same Wi-Fi: copying directly from the camera",
+        "notConnected": "Start the video stream to browse recordings",
+        "noSdCard": "No SD card in the camera",
+        "sdFull": "SD card is full",
+        "errors": {
+          "busy": "The camera is busy, try again",
+          "notFound": "Recording not found",
+          "badArgs": "The camera rejected the request",
+          "internal": "Camera error",
+          "timeout": "The camera did not respond",
+          "notReady": "Control channel is not connected",
+          "startFailed": "Failed to start recording",
+          "stopFailed": "Failed to stop recording",
+          "listFailed": "Failed to load recordings",
+          "deleteFailed": "Failed to delete recording",
+          "playFailed": "Failed to play recording",
+          "playbackFailed": "Playback control failed",
+          "exportFailed": "Failed to export recording",
+          "downloadFailed": "Failed to save recording",
+          "shareUnavailable": "Sharing is not available on this device"
+        },
+        "emptyPhone": "No copies saved on this phone"
+      },
+      "photo": {
+        "photos": "Photos",
+        "take": "Take photo",
+        "taking": "Taking photo…",
+        "taken": "Photo saved on the camera's SD card",
+        "empty": "No photos on the SD card",
+        "offlineHint": "Not streaming: showing the camera's last reported list. Opening a photo starts the stream unless you are on its Wi-Fi.",
+        "save": "Save to phone",
+        "saved": "Photo saved to this phone",
+        "share": "Share photo",
+        "shareTitle": "Share photo",
+        "delete": "Delete photo",
+        "deleteConfirm": "Delete this photo from the SD card? This cannot be undone.",
+        "deleteLocalConfirm": "Remove this copy from the phone? The photo stays on the camera's SD card unless deleted there.",
+        "errors": {
+          "takeFailed": "Failed to take the photo",
+          "listFailed": "Failed to load photos",
+          "deleteFailed": "Failed to delete the photo",
+          "loadFailed": "Failed to load the photo",
+          "saveFailed": "Failed to save the photo"
+        },
+        "emptyPhone": "No copies saved on this phone"
+      },
+      "cloud": {
+        "upload": "Upload to cloud",
+        "uploadShort": "Upload",
+        "uploadingShort": "Uploading…",
+        "inCloud": "In cloud",
+        "uploaded": "Copied to the cloud",
+        "failed": "Cloud upload failed",
+        "busy": "The camera is already uploading; try again when it finishes",
+        "notConfigured": "This camera has no cloud bucket configured",
+        "uploadingTitle": "Uploading to the cloud…",
+        "uploadProgress": "Sending to the cloud: {{done}} of {{total}}",
+        "forbidden": "The app is not allowed to write to the camera's cloud storage",
+        "inTheCloud": "In the cloud",
+        "emptyRecordings": "No recordings in the cloud",
+        "mp4Copy": "MP4 · streams from the cloud",
+        "rawCopy": "Camera files · downloaded before playing",
+        "delete": "Delete from cloud",
+        "deleteConfirm": "Delete this copy from the cloud bucket? The recording stays on the camera's SD card unless deleted there.",
+        "deleteFailed": "Failed to delete from the cloud",
+        "emptyPhotos": "No photos in the cloud",
+        "deletePhotoConfirm": "Delete this copy from the cloud bucket? The photo stays on the camera's SD card unless deleted there.",
+        "notConfiguredHint": "This camera has not reported any cloud storage. The deployment it is on may not offer file storage, or the camera needs newer firmware.",
+        "needsCamera": "The camera must be reachable to authorize the upload (it signs it). Check the camera is online and try again."
+      },
+      "gesture": {
+        "armed": "On · starts with the live stream",
+        "unavailable": "This camera cannot detect gestures",
+        "heldForCamera": "Paused while your camera is on",
+        "detected": "{{name}} detected",
+        "analyzing": "Describing the scene…",
+        "done": "Described in {{seconds}} s",
+        "failed": "Description unavailable",
+        "lastAlert": "Last alert",
+        "liveAlert": "Live alert",
+        "justNow": "Just now",
+        "viewPhoto": "View photo",
+        "dismiss": "Dismiss",
+        "noPhoto": "Picture not available",
+        "confidence": "{{score}}% match",
+        "names": {
+          "like": "Thumbs up",
+          "dislike": "Thumbs down",
+          "two": "Peace sign",
+          "ok": "OK sign",
+          "five": "Open hand",
+          "one": "One finger",
+          "three": "Three fingers",
+          "four": "Four fingers",
+          "call": "Call me",
+          "no_gesture": "Hand",
+          "face": "Person"
+        },
+        "errors": {
+          "toggleFailed": "Could not change gesture alerts",
+          "loadFailed": "Failed to load the alert picture"
+        },
+        "face": {
+          "title": "Face alerts",
+          "subtitle": "While streaming, the camera spots faces, outlines them on the video and describes who it sees.",
+          "subtitleOff": "Turn on to let the camera spot faces, outline them live and describe who it sees.",
+          "watching": "Watching for faces"
+        },
+        "gesture": {
+          "title": "Thumbs-up alerts",
+          "subtitle": "While streaming, the camera watches for a thumbs up, takes a picture and describes the scene.",
+          "subtitleOff": "Turn on to let the camera spot a thumbs up and describe what it sees.",
+          "watching": "Watching for a thumbs up"
+        },
+        "detectedBox": "Face"
+      },
+      "mic": {
+        "title": "Camera microphone",
+        "subtitleOn": "Sound from the camera is sent to viewers",
+        "subtitleOff": "Off: no camera sound, smoother video on the camera",
+        "errors": {
+          "toggleFailed": "Could not change the camera microphone"
+        }
+      },
       "capture": {
         "button": "Take Camera Snapshot",
         "capturing": "Capturing…",
@@ -1168,6 +1336,97 @@
           "packetsLost": "Packets Lost",
           "lossPercent": "Loss %",
           "jitter": "Jitter"
+        }
+      },
+      "select": {
+        "select": "Select",
+        "cancel": "Cancel",
+        "selectedCount": "{{count}} selected",
+        "selectAll": "Select all",
+        "selectNone": "Deselect all",
+        "saveShort": "Save",
+        "deleting": "Deleting {{done}} of {{total}}…",
+        "saving": "Saving {{done}} of {{total}}…",
+        "uploading": "Uploading {{done}} of {{total}}…",
+        "deleteRecordings": "Delete {{count}} selected recordings from the SD card? This cannot be undone.",
+        "deletePhotos": "Delete {{count}} selected photos from the SD card? This cannot be undone.",
+        "allSaved": "Every selected item is already saved on this phone",
+        "allInCloud": "Every selected item is already in the cloud",
+        "batchItem": "Item {{index}} of {{count}}",
+        "savedCount": "{{count}} saved to this phone",
+        "uploadedCount": "{{count}} copied to the cloud"
+      },
+      "ui": {
+        "status": {
+          "live": "LIVE",
+          "connecting": "CONNECTING",
+          "offline": "OFFLINE",
+          "error": "ERROR",
+          "playback": "PLAYBACK"
+        },
+        "link": {
+          "lan": "LAN",
+          "remote": "Remote"
+        },
+        "tapToGoLive": "Tap to go live",
+        "unavailable": "Live view unavailable",
+        "connecting": "Connecting…",
+        "connectionLost": "Couldn't reach the camera",
+        "retry": "Retry",
+        "fullscreen": "Full screen",
+        "exitFullscreen": "Exit full screen",
+        "stopLive": "Stop live view",
+        "details": "Stream details",
+        "dock": {
+          "talk": "Talk",
+          "talking": "Talking",
+          "sound": "Sound",
+          "muted": "Muted",
+          "record": "Record",
+          "photo": "Photo",
+          "videoCall": "Video call",
+          "onCall": "On call"
+        },
+        "sections": {
+          "ai": "AI Vision",
+          "aiCaption": "Local face detection · ESP Private Agent",
+          "library": "Library",
+          "libraryCaption": "Saved to SD card · copy to phone or cloud",
+          "device": "Camera"
+        },
+        "library": {
+          "recordings": "Recordings",
+          "photos": "Photos",
+          "storage": "SD card · Phone · Cloud",
+          "gallery": "Gallery",
+          "galleryCaption": "Snapshots and clips"
+        },
+        "alert": {
+          "aiSummary": "AI scene summary",
+          "empty": "No alerts yet",
+          "emptyHint": "Get an alert and a scene summary when someone appears."
+        },
+        "storage": {
+          "sd": "SD card",
+          "phone": "Phone",
+          "cloud": "Cloud",
+          "title": "Storage",
+          "sdCard": "Camera SD card",
+          "sdCaption": "Recorded on the camera",
+          "thisPhone": "This phone",
+          "phoneCaption": "Copy to this phone",
+          "cloudStorage": "Cloud storage",
+          "cloudCaption": "Copy to your cloud",
+          "default": "Default",
+          "save": "Save",
+          "upload": "Upload",
+          "saved": "Saved",
+          "uploaded": "Uploaded",
+          "more": "More actions",
+          "deleteFromSd": "Delete from SD card"
+        },
+        "playback": {
+          "live": "Live"
         }
       }
     }

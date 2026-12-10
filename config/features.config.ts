@@ -21,7 +21,7 @@ import { PLATFORM_WEB } from '@shared/utils/constants';
  *   aiAgent, thirdPartyAuth, voiceAssistants
  *
  * Both SDKs supported (env-only control):
- *   automations, softAPProvisioning
+ *   automations, softAPProvisioning, cameraRecording, cameraGestureAlerts
  *
  * SDK-gated (RMNeo / rainmaker-neo-base-sdk only):
  *   controlGroups — device control groups (homogeneous subgroups); not on rainmaker-base-sdk or rainmaker-matter-sdk
@@ -69,7 +69,9 @@ export type FeatureKey =
   | 'offlineDeviceSchedules'
   | 'onNetworkDiscoveryViaLocalControl'
   | 'timezoneLiveVerify'
-  | 'bleOnlyProvisioning';
+  | 'bleOnlyProvisioning'
+  | 'cameraRecording'
+  | 'cameraGestureAlerts';
 
 /**
  * Maps each FeatureKey to its corresponding key in the features block
@@ -107,6 +109,10 @@ const ENV_KEY_MAP: Record<FeatureKey, string> = {
   onNetworkDiscoveryViaLocalControl: 'enableOnNetworkDiscoveryViaLocalControl',
   timezoneLiveVerify:     'enableTimezoneLiveVerify',
   bleOnlyProvisioning:    'enableBleOnlyProvisioning',
+  // Camera SD recording + playback over the WebRTC data channel.
+  cameraRecording:        'enableCameraRecording',
+  // Camera gesture alerts: on-device thumbs-up detection + agent description.
+  cameraGestureAlerts:    'enableCameraGestureAlerts',
 };
 
 /**
@@ -216,6 +222,8 @@ export function getFeatures(): Record<FeatureKey, boolean> {
     onNetworkDiscoveryViaLocalControl: resolve('onNetworkDiscoveryViaLocalControl'),
     timezoneLiveVerify:     resolve('timezoneLiveVerify'),
     bleOnlyProvisioning:    resolve('bleControl') && resolve('bleOnlyProvisioning'),
+    cameraRecording:        resolve('cameraRecording'),
+    cameraGestureAlerts:    resolve('cameraGestureAlerts'),
   };
 }
 

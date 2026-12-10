@@ -159,6 +159,8 @@ export interface RegionRmneoSdkConfig {
   userApiBase?: string;
   awsRegion?: string;
   iotEndpoint?: string;
+  filesBucket?: string;
+  filesPrefix?: string;
 }
 
 export interface RegionWebsiteLinks {

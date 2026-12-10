@@ -38,6 +38,7 @@
 export {
   ensureMicrophonePermission,
   ensureNotificationPermission,
+  ensurePhoneCameraFeedPermission,
   promptBleAndLocationPermissions,
   requestCameraCapturePermission,
   requestPhotoLibraryPermission,

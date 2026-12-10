@@ -515,6 +515,8 @@ export const MDNS_TXT_CAP_CH_RESP = "ch_resp";
 // here because the product layer (features/shared) may not import `@espressif/*`
 // packages — see the `no-espressif-outside-sdk-layer` rule in
 // .dependency-cruiser.cjs. SDK-layer code should prefer the SDK's own constants.
+/** `protocol` tag LAN discovery puts on a RainMaker Neo node's LOCAL transport metadata. */
+export const RMAKER_LOCAL_CTRL_PROTOCOL = "rmaker_local_ctrl";
 /** Protocomm session-security endpoint of the RMNeo shared local-control instance. */
 export const RMAKER_LOCAL_CTRL_SESSION_ENDPOINT = "rmaker_local_ctrl/session";
 /** Service-info endpoint; POST any payload to read `sec_ver` / `sec_patch_ver` / `cap`. */
@@ -1119,6 +1121,57 @@ export const WEBRTC_MEDIA_KIND_VIDEO = "video";
 export const WEBRTC_MEDIA_KIND_AUDIO = "audio";
 export const WEBRTC_TRANSCEIVER_DIRECTION_RECVONLY = "recvonly";
 export const WEBRTC_TRANSCEIVER_DIRECTION_SENDRECV = "sendrecv";
+/**
+ * Phone camera -> device feed. The ESP32-P4 decodes in software and shows the
+ * result on a 240x240 LCD, so a small frame at a high rate is the best trade:
+ * 320x240 (or 240x320 in portrait). 15 fps: the software decoder needs ~35 ms
+ * per frame, and a steady 15 shown on a paced clock looks smoother than a
+ * jittery 20-27.
+ */
+export const WEBRTC_LOCAL_CAMERA_CONSTRAINTS = {
+  facingMode: "user",
+  width: 320,
+  height: 240,
+  /**
+   * Capture rate, not send rate. libwebrtc maps the requested rate onto the
+   * camera's fixed fps ranges and a 15 request landed on [10:10] (10 fps off
+   * the sensor). 30 selects the [30:30] range; the encoder then drops 2:1 to
+   * WEBRTC_LOCAL_CAMERA_SEND_FPS for a perfectly even cadence.
+   */
+  frameRate: 30,
+} as const;
+/** Frames per second actually sent to the device (encoder cap). */
+export const WEBRTC_LOCAL_CAMERA_SEND_FPS = 15;
+/**
+ * Bitrate cap for the phone camera feed (bits/s). Kept low on purpose: the
+ * device's software decoder time grows with bits per frame as much as with
+ * pixels (27 ms on a still scene vs 50-90 ms under motion at the same size),
+ * so this ceiling bounds decode time and keeps a steady 15 fps.
+ *
+ * 400k, not 250k: the encoder sat at the 250k cap and every
+ * keyframe (5-9 KB) spent most of a second's budget, so libwebrtc skipped
+ * frames after it and the device showed ~20 then ~8 fps. The device decoder
+ * now runs at ~20 ms per 192x256 frame on its own priority, so there is
+ * headroom for larger frames.
+ */
+export const WEBRTC_LOCAL_CAMERA_MAX_BITRATE_BPS = 400_000;
+/**
+ * Bitrate floor for the phone camera feed. The camera's receive path gives the
+ * phone little bandwidth feedback, so libwebrtc would otherwise sit at its
+ * ~250 kbps start estimate and shed frames to hold it.
+ */
+export const WEBRTC_LOCAL_CAMERA_MIN_BITRATE_BPS = 120_000;
+/**
+ * Encoded-resolution divisor for the phone camera feed. The device decodes in
+ * software (tinyH264): decode time scales with pixel count, and under motion a
+ * full 240x320 frame costs 50-90 ms, far past the frame budget, so frames back
+ * up and the feed stutters. The device screen is only 240x240, so the phone is
+ * sending ~30% pixels it never shows. 1.25 -> 192x256 encoded (-36% pixels),
+ * upscaled to the 240x240 panel. Hardware encoders constrain this: the MediaTek
+ * c2.mtk.avc.encoder needs >= 160x128 with 16-pixel alignment, so 1.5 (160x213)
+ * and 2 (120x160) both failed to configure. 1.25 keeps both axes 16-aligned.
+ */
+export const WEBRTC_LOCAL_CAMERA_SCALE_DOWN_BY = 1.25;
 /** Auto-hide delay (ms) for the in-video media controls overlay after a tap. */
 export const CAMERA_CONTROLS_AUTO_HIDE_MS = 3000;
 /** Delay (ms) before re-applying loudspeaker routing after WebRTC audio connects (iOS). */
@@ -1128,14 +1181,207 @@ export const WEBRTC_LOUDSPEAKER_ROUTE_DELAY_MS = 500;
  * Covers the full local handshake: secure session connect + mic getUserMedia +
  * fragmented offer send (several round-trips) + answer poll.
  */
-export const WEBRTC_LOCAL_FALLBACK_TIMEOUT_MS = 15000;
+/**
+ * How long to wait for the LAN (local-control) path to reach ICE-connected
+ * before falling back to cloud KVS. After the camera changes networks the
+ * phone still holds its old LAN address; a large value here is felt directly
+ * as "takes very long to connect" because the dead address is retried for the
+ * whole window. 6 s is long enough for a healthy LAN handshake (~3 s observed)
+ * and short enough that a stale address fails over to cloud quickly.
+ */
+export const WEBRTC_LOCAL_FALLBACK_TIMEOUT_MS = 6000;
+/**
+ * How long the cloud (KVS) path waits for the camera's SDP answer after the
+ * offer went out. The camera answers in well under a second when it is
+ * reachable; no answer means the offer was lost (the camera's signaling
+ * socket was reconnecting at that moment) and nothing
+ * will ever arrive. Without this the UI spun forever. On expiry the attempt
+ * is treated like a dropped stream and the auto-reconnect schedule re-offers.
+ */
+export const WEBRTC_CLOUD_ANSWER_TIMEOUT_MS = 8000;
+/**
+ * Auto-reconnect schedule for a stream that was live and then failed. The
+ * camera cannot roam between access points without dropping every socket;
+ * on a multi-AP network it comes back with a fresh association 8-30 s later
+ * (a reboot takes about the same). Each entry is the wait before an attempt;
+ * the error toast only fires once all of them fail.
+ */
+export const WEBRTC_RECONNECT_DELAYS_MS = [5000, 10000, 15000, 30000] as const;
+
+// SD recording / playback control over the "rec" WebRTC data channel
+/** Data channel label; created by the phone before the offer on both signaling paths. */
+export const REC_DATA_CHANNEL_LABEL = "rec";
+/** Default wait for a device reply before a request is rejected with `timeout`. */
+export const REC_REQUEST_TIMEOUT_MS = 8000;
+/** Poster JPEGs are up to 40 KB of base64 over SCTP; allow longer than a plain command. */
+export const REC_POSTER_TIMEOUT_MS = 15000;
+/** Page size for `rec.list`. */
+export const REC_LIST_PAGE_SIZE = 50;
+/** Local tick for the REC badge between the device's 5 s `rec.recording` events. */
+export const REC_ELAPSED_TICK_MS = 1000;
+/** Device param (name) that mirrors the recorder state; fallback when the channel is down. */
+export const ESPRM_CAMERA_RECORDING_PARAM_NAME = "Recording";
+/** Read-only device param (name) carrying the compact recordings list (no stream needed). */
+export const ESPRM_CAMERA_RECORDINGS_PARAM_NAME = "Recordings";
+/** Write-only device param (name) for recording commands (`{"op":"rm","rec_id":...}`). */
+export const ESPRM_CAMERA_RECORDING_CMD_PARAM_NAME = "RecordingCmd";
+/** Camera device param mirroring the SD photo list (`<id>,<ts_ms>,<bytes>,<cloud>;...`). */
+export const ESPRM_CAMERA_PHOTOS_PARAM_NAME = "Photos";
+/** Camera device param taking `take` / `rm:<id>` with no stream up. */
+export const ESPRM_CAMERA_PHOTO_CMD_PARAM_NAME = "PhotoCmd";
+/** Camera device param (bool, persisted on the device): on-device gesture detection on/off. */
+export const ESPRM_CAMERA_GESTURE_DETECT_PARAM_NAME = "GestureDetect";
+/**
+ * Camera device param (bool, persisted on the device): the camera's own microphone.
+ * Off stops the camera's audio encoder, which frees CPU for its video and LCD.
+ */
+export const ESPRM_CAMERA_MIC_PARAM_NAME = "Microphone";
+/**
+ * Camera device param telling where the camera keeps its cloud copies, as its
+ * deployment told it: `bucket=<name>;region=<region>;prefix=<prefix>`. Empty when the
+ * deployment offers no file storage. Read by the app when its own configuration
+ * names no files bucket (the built-in deployment).
+ */
+export const ESPRM_CAMERA_CLOUD_FILES_PARAM_NAME = "CloudFiles";
+/**
+ * Camera device param carrying the latest finished gesture alert:
+ * `<ts_ms>,<alert_id>,<gesture>,<photo_id>,<score_pct>,<text>` (text last, may contain commas).
+ */
+export const ESPRM_CAMERA_GESTURE_ALERT_PARAM_NAME = "GestureAlert";
+/** Header the device puts in front of every `rec.fetch` binary chunk: id, offset, total (LE u32). */
+export const REC_FETCH_HEADER_BYTES = 12;
+/** Idle timeout between fetch chunks; the device streams continuously unless SCTP stalls. */
+export const REC_FETCH_CHUNK_TIMEOUT_MS = 20000;
+/** Live detection boxes older than this are no longer drawn (the camera infers a few times a second). */
+export const DET_BOX_STALE_MS = 2500;
+/** Cache sub-directory for poster thumbnails and exported MP4s. */
+export const REC_CACHE_DIR = "camera-recordings";
+/** Documents sub-directory for recordings the user keeps on the phone. */
+export const REC_LIBRARY_DIR = "camera-recordings";
+/** Data channel label that asks the device for a playback-only session (no live media). */
+export const REC_PLAYBACK_CHANNEL_LABEL = "rec-playback";
+/** TCP port of the camera's LAN recordings file server (local-control port + 10). */
+export const REC_HTTP_PORT = 8090;
+/** How long to wait for the LAN file server before falling back to a session. */
+export const REC_HTTP_PROBE_TIMEOUT_MS = 2500;
+/** How long one answer (or silence) from the LAN file server is trusted before asking again. */
+export const REC_HTTP_REACH_TTL_MS = 30 * 1000;
+/** Chunk size when reading a LAN-downloaded file back for muxing. */
+export const REC_HTTP_CHUNK_BYTES = 64 * 1024;
+/** Opus audio parameters of the device recorder (16 kHz mono, 20 ms frames). */
+export const REC_AUDIO_SAMPLE_RATE = 16000;
+export const REC_AUDIO_CHANNELS = 1;
+/** Protocol command names. */
+export const REC_CMD = {
+  STATUS: "rec.status",
+  START: "rec.start",
+  STOP: "rec.stop",
+  LIST: "rec.list",
+  RM: "rec.rm",
+  POSTER: "rec.poster",
+  FETCH: "rec.fetch",
+  PLAY: "rec.play",
+  PAUSE: "rec.pause",
+  RESUME: "rec.resume",
+  SEEK: "rec.seek",
+  LIVE: "rec.live",
+} as const;
+/** Photo commands on the same channel. */
+export const SNAP_CMD = {
+  TAKE: "snap.take",
+  LIST: "snap.list",
+  THUMB: "snap.thumb",
+  FETCH: "snap.fetch",
+  RM: "snap.rm",
+} as const;
+/** Gesture alert commands on the same channel. */
+export const DET_CMD = {
+  STATUS: "det.status",
+  ENABLE: "det.enable",
+  ALERTS: "det.alerts",
+  /** Binary fetch of an alert's trigger picture kept in the camera's RAM. */
+  PHOTO: "det.photo",
+} as const;
+/** Cloud (S3) upload commands on the same channel. */
+export const CLOUD_CMD = {
+  UPLOAD: "cloud.upload",
+  STATUS: "cloud.status",
+  /** Presigned PUT URL for a path under the camera's folder, signed with its file role. */
+  PRESIGN: "cloud.presign",
+} as const;
+/** Unsolicited event names. */
+export const REC_EVENT = {
+  PROGRESS: "rec.progress",
+  ENDED: "rec.ended",
+  RECORDING: "rec.recording",
+  /** The photo set on the card changed (taken / deleted / uploaded by any path). */
+  SNAP_CHANGED: "snap.changed",
+  CLOUD_PROGRESS: "cloud.progress",
+  CLOUD_DONE: "cloud.done",
+  CLOUD_ERROR: "cloud.error",
+  /** A gesture was confirmed; the picture is taken and the analysis is starting. */
+  DET_TRIGGER: "det.trigger",
+  /** Streamed partial description while the agent answers. */
+  DET_PARTIAL: "det.partial",
+  /** The analysis finished (or failed): the full alert. */
+  DET_ALERT: "det.alert",
+  /** Detection switched on/off by any path (app, console, param). */
+  DET_ENABLED: "det.enabled",
+  /** Live detection boxes for the frame just inferred (a few per second while something is in view). */
+  DET_BOXES: "det.boxes",
+} as const;
+/** Kept photos live under the documents dir, one folder per camera. */
+export const PHOTO_LIBRARY_DIR = "camera-photos";
+
+// Cloud copies in the deployment's S3 files bucket
+/** Node-scoped S3 credentials are reused for this long (STS sessions last 1 h). */
+export const NODE_S3_CREDS_TTL_MS = 45 * 60 * 1000;
+/** Validity of presigned GET URLs handed to `<Image>` and the downloader. */
+export const NODE_S3_PRESIGNED_URL_TTL_S = 15 * 60;
+/** ListObjectsV2 page size. */
+export const NODE_S3_LIST_MAX_KEYS = 1000;
+/** Sub-prefixes under `<prefix>/<nodeId>/`, matching the firmware's key layout. */
+export const NODE_S3_PHOTOS_DIR = "photos";
+export const NODE_S3_REC_DIR = "rec";
+/** Default key prefix when the deployment config does not name one. */
+export const NODE_S3_DEFAULT_PREFIX = "node-data";
+/** Page size for `snap.list`. */
+export const SNAP_LIST_PAGE_SIZE = 50;
+/** Device error codes plus the client-side ones the request helper raises. */
+export const REC_ERROR_CODE = {
+  NO_SD: "no_sd",
+  BUSY: "busy",
+  NOT_FOUND: "not_found",
+  BAD_ARGS: "bad_args",
+  FULL: "full",
+  INTERNAL: "internal",
+  TIMEOUT: "timeout",
+  CLOSED: "closed",
+  NOT_READY: "not_ready",
+  BAD_RESPONSE: "bad_response",
+  CANCELLED: "cancelled",
+  /** The camera build has no files bucket configured. */
+  NO_CLOUD: "no_cloud",
+} as const;
 
 // Local-control WebRTC signaling (esp_local_ctrl) constants
 export const ESPRM_WEBRTC_SIGNAL_ENDPOINT = "webrtc_signal";
-export const WEBRTC_LOCAL_POLL_INTERVAL_FAST_MS = 100;
-export const WEBRTC_LOCAL_POLL_INTERVAL_SLOW_MS = 200;
+/**
+ * Poll cadence before the SDP answer arrives. Each poll is a full secure
+ * esp_local_ctrl round trip on the device's httpd, competing with the video
+ * encoder for CPU — keep this modest.
+ */
+export const WEBRTC_LOCAL_POLL_INTERVAL_FAST_MS = 250;
+/** Poll cadence after the answer, while waiting for trickled ICE candidates. */
+export const WEBRTC_LOCAL_POLL_INTERVAL_SLOW_MS = 1000;
 export const WEBRTC_LOCAL_POLL_TIMEOUT_MS = 30000;
 export const WEBRTC_LOCAL_MAX_POLL_FAILURES = 5;
+/**
+ * Lifetime of cached assume-role AWS credentials. STS sessions last ~1 h;
+ * expire well before that so the SigV4-signed KVS WebSocket never connects
+ * with stale keys (which surfaces as a generic 403 "Signaling error").
+ */
+export const WEBRTC_AWS_CREDS_TTL_MS = 45 * 60 * 1000;
 /**
  * Peer-id prefix MUST start with `local-`: the firmware keys on it to route the
  * SDP answer back over the local-control channel (vs the cloud KVS channel).

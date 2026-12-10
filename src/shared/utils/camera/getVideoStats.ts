@@ -30,6 +30,8 @@ type StatsReportLike = {
   packetsReceived?: number;
   packetsLost?: number;
   jitter?: number;
+  jitterBufferDelay?: number;
+  jitterBufferEmittedCount?: number;
   codecId?: string;
   mimeType?: string;
   name?: string;
@@ -187,6 +189,12 @@ export const getVideoStats = async (
     const packetsReceived = inboundRtpStats?.packetsReceived || 0;
     const packetsLost = inboundRtpStats?.packetsLost || 0;
     const jitter = inboundRtpStats?.jitter || 0;
+    if (__DEV__ && inboundRtpStats?.jitterBufferEmittedCount) {
+      // Average time a frame waited in the receiver's jitter buffer: shows the
+      // playout delay the device asked for during recording playback.
+      const bufMs = ((inboundRtpStats.jitterBufferDelay ?? 0) / inboundRtpStats.jitterBufferEmittedCount) * 1000;
+      console.log(`[WebRTC] jitter buffer avg ${bufMs.toFixed(0)} ms, lost ${packetsLost}`);
+    }
     const codecId = inboundRtpStats?.codecId;
 
     let codecName = "Unknown";

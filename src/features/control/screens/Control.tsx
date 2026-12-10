@@ -18,6 +18,7 @@ import { Stack } from "expo-router";
 // Styles
 import { tokens } from "@shared/theme/tokens";
 import { globalStyles } from "@shared/theme/globalStyleSheet";
+import { cameraTheme } from "@shared/theme/cameraTheme";
 
 // Hooks
 import { useTranslation } from "react-i18next";
@@ -30,7 +31,7 @@ import { Settings } from "lucide-react-native";
 
 // Components
 import { Header, ScreenWrapper, DeviceOfflineBanner } from "@shared/components";
-import { DeviceAuthRefreshButton } from "@features/control/components";
+import { DeviceAuthRefreshButton, CameraBackdrop } from "@features/control/components";
 import Fallback from "./device_panels/Fallback";
 import LightControl from "./device_panels/Light";
 import SwitchControl from "./device_panels/Switch";
@@ -173,6 +174,11 @@ const Control = () => {
     );
   }
 
+  // The camera panel draws a quiet pine backdrop edge to edge behind its
+  // content. Its stream works without the cloud link (LAN / KVS), so it is
+  // not dimmed while the node is cloud-offline; the offline banner still says so.
+  const isCamera = deviceConfig?.controlPanel === "camera";
+
   // Render
   return (
     <>
@@ -193,19 +199,20 @@ const Control = () => {
         qaId="header_control"
       />
       <ScreenWrapper
-        style={styles.container}
+        style={isCamera ? styles.cameraContainer : styles.container}
         qaId="screen_wrapper_control"
         excludeTop={true}
         dismissKeyboard={false}
       >
         <View {...testProps("view_control")} style={globalStyles.flex1}>
+          {isCamera && <CameraBackdrop />}
           <ScrollView
             style={[
               globalStyles.flex1,
-              { backgroundColor: tokens.colors.bg5 },
-              { opacity: isConnected ? 1 : 0.5 },
+              { backgroundColor: isCamera ? "transparent" : tokens.colors.bg5 },
+              { opacity: isConnected || isCamera ? 1 : 0.5 },
             ]}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, isCamera && styles.cameraScrollContent]}
             scrollEnabled={scrollEnabled}
             showsVerticalScrollIndicator={false}
             bounces
@@ -247,6 +254,12 @@ const styles = StyleSheet.create({
     ...globalStyles.container,
     backgroundColor: tokens.colors.bg5,
   },
+  /** Camera: no outer padding so the backdrop reaches the screen edges; the content is padded instead. */
+  cameraContainer: {
+    ...globalStyles.container,
+    padding: 0,
+    backgroundColor: cameraTheme.bg,
+  },
   containerPadding: {
     ...globalStyles.container,
     paddingBottom: 100,
@@ -255,6 +268,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: tokens.spacing._15,
     paddingTop: tokens.spacing._10,
+  },
+  cameraScrollContent: {
+    paddingHorizontal: tokens.spacing._15,
+    paddingTop: 14,
   },
   offlineBanner: {
     marginHorizontal: tokens.spacing._10,

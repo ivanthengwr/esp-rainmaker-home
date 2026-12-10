@@ -8,7 +8,7 @@ import React, { useEffect, useRef } from "react";
 import { View, StyleSheet, Text, Pressable, TouchableOpacity, ScrollView, Animated } from "react-native";
 import { X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { tokens } from "@shared/theme/tokens";
+import { cameraTheme } from "@shared/theme/cameraTheme";
 import { videoPlayerStyles } from "@shared/theme/VideoPlayerStyle";
 import { testProps } from "@shared/utils/testProps";
 import type { StatsProps } from "@src/types/global";
@@ -18,8 +18,8 @@ import { StatsContent } from "./StatsContent";
  * Stats Component
  *
  * Handles video statistics display:
- * - Receives stats from useCameraWebRTC hook via props
- * - Manages stats updates by calling setStatsUpdatesEnabled when visibility changes
+ * - Receives stats from useCameraWebRTC hook via props (the player keeps the
+ *   1 Hz stats poll running while live, for the HUD's quality pill)
  * - Displays video and network statistics using StatsContent component
  * - Handles tap to dismiss and animations
  *
@@ -28,21 +28,12 @@ import { StatsContent } from "./StatsContent";
 const Stats: React.FC<StatsProps> = ({
   isVisible,
   isFullscreen,
-  isPlaying,
   stats,
-  setStatsUpdatesEnabled,
   onDismiss,
 }) => {
   const { t } = useTranslation();
   const slideAnim = useRef(new Animated.Value(-300)).current; // Start off-screen to the left
   const backdropOpacity = useRef(new Animated.Value(0)).current; // Start transparent
-
-  // Enable/disable stats updates when visibility changes
-  useEffect(() => {
-    if (setStatsUpdatesEnabled) {
-      setStatsUpdatesEnabled(isVisible, isPlaying);
-    }
-  }, [isVisible, isPlaying, setStatsUpdatesEnabled]);
 
   // Animate drawer slide in/out and backdrop opacity
   useEffect(() => {
@@ -128,7 +119,7 @@ const Stats: React.FC<StatsProps> = ({
             onPress={onDismiss}
             {...testProps("button_stats_close")}
           >
-            <X size={18} color={tokens.colors.black} />
+            <X size={16} color={cameraTheme.text} />
           </TouchableOpacity>
         </View>
 

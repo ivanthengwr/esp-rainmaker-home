@@ -23,6 +23,7 @@
     "src/features/agent/utils/constants.ts"
   ],
   "words": [
+    "CREDS",
     "Espressif",
     "espressif",
     "rainmaker",
@@ -179,7 +180,13 @@
     "firebase",
     "Firebase",
     "vapid",
-    "VAPID"
+    "VAPID",
+    "muxer",
+    "AVCC",
+    "avcc",
+    "mpeg",
+    "cooldown",
+    "HaGRID"
   ],
   "flagWords": [],
   "ignoreRegExpList": [

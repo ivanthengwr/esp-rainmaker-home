@@ -7,16 +7,16 @@
 import React from "react";
 import { View, Text } from "react-native";
 import { useTranslation } from "react-i18next";
-import { tokens } from "@shared/theme/tokens";
+import { cameraTheme } from "@shared/theme/cameraTheme";
 import { videoPlayerStyles } from "@shared/theme/VideoPlayerStyle";
 import type { ConnectionStateBadgeProps } from "@src/types/global";
 import { ConnectionState } from "@src/types/global";
+import PulseDot from "./PulseDot";
 
 /**
  * ConnectionStateBadge Component
- * A reusable badge component that displays connection state with appropriate styling.
- * Follows Single Responsibility Principle - only responsible for displaying connection state.
- * States: CONNECTED (green), DISCONNECTED (gray), LIVE (green), ERROR (red); text is white on all.
+ * Glass status pill drawn over the live view: a breathing green light for
+ * LIVE, amber while connecting, red on error and grey when offline.
  * @param props - ConnectionStateBadge component props
  * @returns JSX component for connection state badge
  */
@@ -26,56 +26,28 @@ const ConnectionStateBadge: React.FC<ConnectionStateBadgeProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const getStateConfig = () => {
+  const config = (() => {
     switch (state) {
-      case ConnectionState.CONNECTED:
-        return {
-          label: t("device.camera.connectionState.connected"),
-          backgroundColor: tokens.colors.green,
-          textColor: tokens.colors.white,
-        };
-      case ConnectionState.DISCONNECTED:
-        return {
-          label: t("device.camera.connectionState.disconnected"),
-          backgroundColor: tokens.colors.gray,
-          textColor: tokens.colors.white,
-        };
       case ConnectionState.LIVE:
-        return {
-          label: t("device.camera.connectionState.live"),
-          backgroundColor: tokens.colors.green,
-          textColor: tokens.colors.white,
-        };
+        return { label: t("device.camera.ui.status.live"), color: cameraTheme.live, pulse: true };
+      case ConnectionState.CONNECTED:
+        return { label: t("device.camera.ui.status.connecting"), color: cameraTheme.warn, pulse: true };
       case ConnectionState.ERROR:
-        return {
-          label: t("device.camera.connectionState.error"),
-          backgroundColor: tokens.colors.red,
-          textColor: tokens.colors.white,
-        };
+        return { label: t("device.camera.ui.status.error"), color: cameraTheme.rec, pulse: false };
+      case ConnectionState.DISCONNECTED:
       default:
-        return {
-          label: t("device.camera.connectionState.unknown"),
-          backgroundColor: tokens.colors.gray,
-          textColor: tokens.colors.white,
-        };
+        return { label: t("device.camera.ui.status.offline"), color: cameraTheme.textTertiary, pulse: false };
     }
-  };
-
-  const config = getStateConfig();
+  })();
 
   return (
     <View
-      style={[
-        videoPlayerStyles.badge,
-        {
-          backgroundColor: config.backgroundColor,
-        },
-      ]}
+      style={videoPlayerStyles.hudPill}
+      pointerEvents="none"
       {...(testId ? { testID: testId } : {})}
     >
-      <Text style={[videoPlayerStyles.badgeText, { color: config.textColor }]}>
-        {config.label}
-      </Text>
+      <PulseDot color={config.color} pulse={config.pulse} />
+      <Text style={videoPlayerStyles.hudPillText}>{config.label}</Text>
     </View>
   );
 };

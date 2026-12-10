@@ -6,7 +6,7 @@
 
 import StorageAdapter from "@native-adaptors/implementations/ESPAsyncStorage";
 import { getResolvedActiveSdk, getRMNeoSDKConfig } from "@config/sdk.config";
-import { ESPRMNeo_BASE_SDK_ID } from "@config/sdk.identifiers";
+import { isRmneoStackSdkId } from "@config/sdk.identifiers";
 
 /** Storage key for the ID token (matches Base_SDK StorageKeys.IDTOKEN) */
 const ID_TOKEN_STORAGE_KEY = "com.esprmbase.idToken";
@@ -60,6 +60,15 @@ function decodeJwtPayload(token: string): Record<string, any> | null {
  * @returns The AWS region string (e.g. "us-east-1"), or the default region if extraction fails
  */
 export async function getAwsRegionFromToken(): Promise<string> {
+  // The deployment's configured region is authoritative on RainMaker Neo: the
+  // node's signaling channel lives there and the per-node credentials are
+  // scoped to that region's channel ARN, while the Neo ID token's issuer
+  // carries no region at all. Token parsing stays as the path for the classic
+  // SDK, whose Cognito issuer names its region.
+  const configured = getConfiguredAwsRegion();
+  if (configured) {
+    return configured;
+  }
   try {
     const idToken = await StorageAdapter.getItem(ID_TOKEN_STORAGE_KEY);
     const payload = idToken ? decodeJwtPayload(idToken) : null;
@@ -67,9 +76,9 @@ export async function getAwsRegionFromToken(): Promise<string> {
     if (match && match[1]) {
       return match[1];
     }
-    return getConfiguredAwsRegion() ?? DEFAULT_AWS_REGION;
+    return DEFAULT_AWS_REGION;
   } catch {
-    return getConfiguredAwsRegion() ?? DEFAULT_AWS_REGION;
+    return DEFAULT_AWS_REGION;
   }
 }
 
@@ -82,7 +91,10 @@ export async function getAwsRegionFromToken(): Promise<string> {
  */
 function getConfiguredAwsRegion(): string | null {
   try {
-    if (getResolvedActiveSdk() !== ESPRMNeo_BASE_SDK_ID) {
+    // Any RainMaker Neo stack (base, or base + Matter since v6.5.0), not only
+    // the bare base id: with the Matter stack active the old equality check
+    // returned null and the KVS region fell back to us-east-1.
+    if (!isRmneoStackSdkId(getResolvedActiveSdk())) {
       return null;
     }
     const region = getRMNeoSDKConfig().awsRegion;

@@ -53,4 +53,44 @@ export interface LocalTransportConfig {
   securityType: number;
   /** Proof of possession; "" when not required. */
   pop: string;
+  /**
+   * Local-control protocol advertised by discovery: `rmaker_local_ctrl`
+   * (RainMaker Neo firmware, `rmaker_local_ctrl/*` protocomm endpoints) or
+   * undefined for classic `esp_local_ctrl`. Selects the session endpoints.
+   */
+  protocol?: string;
+}
+
+/** How a WebRTC session reaches the camera: local-control signaling on the LAN, or KVS. */
+export type CameraSessionPath = "lan" | "cloud";
+
+/** Recorder state mirrored from the device (`rec.status` / `rec.recording`). */
+export interface CameraRecordingState {
+  /** Whether the device is writing a recording to its SD card. */
+  recording: boolean;
+  /** Id of the recording in progress, or null. */
+  recId: string | null;
+  /** Elapsed recording time; ticked locally between the device's 5 s events. */
+  elapsedMs: number;
+}
+
+/** Playback state of THIS viewer's session (`rec.progress` / `rec.play`). */
+export interface CameraPlaybackState {
+  /**
+   * `idle` means the session shows live video. `buffering` means the device
+   * is sending but the phone still holds the picture (see `bufferMs`), so the
+   * clock waits until the first frame is on screen.
+   */
+  state: "idle" | "buffering" | "playing" | "paused";
+  /** Id of the recording being played, or null when live. */
+  recId: string | null;
+  /** Position of the frame on screen (device position minus the buffer). */
+  posMs: number;
+  /** Recording duration. */
+  durMs: number;
+  /**
+   * Receive buffer the device asked this phone to keep (playout delay): how
+   * far the picture lags the device's position. 0 on the LAN or when unknown.
+   */
+  bufferMs: number;
 }

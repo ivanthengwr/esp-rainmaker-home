@@ -44,6 +44,10 @@ export interface ESPRMNeoRuntimeConfig extends DeploymentDashboard, DeploymentBr
   userApiBase?: string;
   awsRegion?: string;
   iotEndpoint?: string;
+  /** S3 files bucket cameras upload to (rmng-base `FilesBucketName`); unset disables the cloud gallery. */
+  filesBucket?: string;
+  /** Key prefix under which node files live (`<prefix>/<nodeId>/...`); defaults to `node-data`, what the Neo file role allows. */
+  filesPrefix?: string;
 }
 
 export type SDKConfig = ESPRMRuntimeConfig | ESPRMNeoRuntimeConfig;

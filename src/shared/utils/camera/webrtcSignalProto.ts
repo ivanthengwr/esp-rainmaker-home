@@ -24,7 +24,15 @@ export const WEBRTC_SIGNAL_PROTOCOL_VERSION = 1;
  * Max serialized payload (bytes) the device transport accepts per message.
  * Larger payloads (e.g. SDP offers) are split into `FragmentInfo` chunks.
  */
-export const WEBRTC_SIGNAL_FRAGMENT_SIZE = 2048;
+/**
+ * Largest protobuf payload per secure round trip. The camera's protocomm
+ * HTTP transport accepts request bodies up to 4096 bytes (IDF
+ * `MAX_REQ_BODY_LEN`); the Security2 envelope adds a few dozen bytes. With
+ * 3800 a trimmed offer with host candidates and the answer with the camera's
+ * candidates each fit one round trip (at 2048 both took two, ~170 ms each).
+ * Keep in step with FRAGMENT_SIZE in the camera's rmaker_local_signaling.c.
+ */
+export const WEBRTC_SIGNAL_FRAGMENT_SIZE = 3800;
 
 /** `WebrtcSignalMsgType` enum (proto field values). */
 export const WebrtcSignalMsgType = {

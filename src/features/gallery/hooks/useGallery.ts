@@ -58,6 +58,7 @@ export const useGallery = (nodeId: string): UseGalleryReturn => {
   const mountedRef = useRef(true);
 
   const refresh = useCallback(async (): Promise<void> => {
+    if (!nodeId) return;   // source not in use (Neo gallery reads S3 instead)
     if (!espCDFUser) {
       if (__DEV__) {
         console.warn(`${LOG_PREFIX} abort: no CDF user`, { nodeId });

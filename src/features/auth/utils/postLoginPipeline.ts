@@ -160,7 +160,9 @@ export async function executePostLoginPipeline(
       background: true,
       run: async () => {
         try {
-          getUserProfile();
+          // Awaited so a failure (e.g. 401 before the agent token is valid)
+          // is caught here instead of surfacing as an unhandled rejection.
+          await getUserProfile();
         } catch {
           // Profile setup is shown when needed; never block hydration.
         }

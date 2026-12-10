@@ -65,6 +65,7 @@ export const useRecordings = (
   const streamName = resolveKvsStreamName(nodeId, explicitStreamName);
 
   const refresh = useCallback(async (): Promise<void> => {
+    if (!nodeId) return;   // source not in use (Neo gallery reads S3 instead)
     if (!espCDFUser) {
       setError(RECORDINGS_ERROR_UNAUTHENTICATED);
       return;

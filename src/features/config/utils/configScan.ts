@@ -47,6 +47,9 @@ const ESPRMNEO_BASE_CONFIG_SCHEMA = Joi.object({
   awsRegion: Joi.string().min(1).required(),
   iotEndpoint: Joi.string().min(1).required(),
   dashboardUrl: Joi.string().uri({ scheme: ["https"] }).optional(),
+  // Camera cloud copies: the deployment's S3 files bucket + key prefix.
+  filesBucket: Joi.string().min(3).optional(),
+  filesPrefix: Joi.string().min(1).optional(),
 })
   .required()
   .unknown(false);
@@ -137,6 +140,8 @@ function normalizeScannedNeoConfig(
     iotEndpoint: config.iotEndpoint,
     // Whitelisted explicitly: anything not named here is dropped before Joi.
     dashboardUrl: config.dashboardUrl,
+    filesBucket: config.filesBucket,
+    filesPrefix: config.filesPrefix,
   };
 }
 
@@ -281,6 +286,24 @@ function tryMapClientOutputsDoc(value: unknown): ScannedConfigPayload | null {
 }
 
 /**
+ * Dev-only trace of what a scan resolved to (shape, not secrets).
+ * @param source - `url` or `inline-json`.
+ * @param mapped - Whether the payload was a client-outputs document.
+ * @param payload - The validated payload.
+ */
+function logScanResolution(source: string, mapped: boolean, payload: ScannedConfigPayload): void {
+  if (!__DEV__) return;
+  const cfg = (payload.config ?? {}) as Record<string, unknown>;
+  console.log("[ConfigScan] resolved", {
+    source,
+    clientOutputsDoc: mapped,
+    sdk: payload.sdk,
+    keys: Object.keys(cfg),
+    filesBucket: cfg.filesBucket ?? null,
+  });
+}
+
+/**
  * Resolves config from scanned value (JSON string, client-outputs JSON, or URL).
  * Client-outputs (`rmng-base`) map to `rainmaker-neo-base-sdk`.
  * @param scannedValue - QR payload or pasted string
@@ -294,10 +317,9 @@ export async function resolveConfigFromScan(
 
   if (parsed !== null) {
     const fromOutputs = tryMapClientOutputsDoc(parsed);
-    if (fromOutputs) {
-      return validateConfig(fromOutputs);
-    }
-    return validateConfig(parsed as ScannedConfigPayload);
+    const result = validateConfig(fromOutputs ?? (parsed as ScannedConfigPayload));
+    logScanResolution("inline-json", fromOutputs !== null, result);
+    return result;
   }
 
   if (!isHttpOrHttpsUrl(trimmed)) {
@@ -306,9 +328,9 @@ export async function resolveConfigFromScan(
 
   const fetched = await fetchJsonFromUrl(trimmed);
   const fromFetchedOutputs = tryMapClientOutputsDoc(fetched);
-  if (fromFetchedOutputs) {
-    return validateConfig(fromFetchedOutputs, trimmed);
-  }
-
-  return validateConfig(fetched as ScannedConfigPayload);
+  const result = fromFetchedOutputs
+    ? validateConfig(fromFetchedOutputs, trimmed)
+    : validateConfig(fetched as ScannedConfigPayload);
+  logScanResolution("url", fromFetchedOutputs !== null, result);
+  return result;
 }

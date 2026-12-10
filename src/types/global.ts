@@ -21,7 +21,8 @@ import {
   ImageSourcePropType,
   ScrollView,
 } from "react-native";
-import type { MediaStream } from "react-native-webrtc";
+import { MediaStream } from "react-native-webrtc";
+import type { CameraPlaybackState } from "@shared/utils/camera/types";
 import type { ReactNode } from "react";
 import { AgentConfig } from "@features/agent/utils";
 import { ESPCDFDevice, ESPCDFGroup, ESPCDFNode, ESPCDFDeviceParam, ESPCDFNodeConfig, ESPCDFAutomation, ESPCDFGroupSharingRequest } from "@store";
@@ -1551,6 +1552,12 @@ export interface VideoPlayerProps {
   disabled?: boolean;
   /** Stops the stream (in-video stop-square button) */
   onStop?: () => void;
+  /** Whether the phone camera is being sent to the device */
+  isCameraEnabled?: boolean;
+  /** Toggles the phone camera feed (button hidden when omitted) */
+  onCameraToggle?: () => void;
+  /** Local phone-camera stream for the self-view thumbnail */
+  localVideoStream?: MediaStream | null;
   /** Whether the mic (audio send) is on */
   isMicEnabled?: boolean;
   /** Toggles the mic */
@@ -1559,6 +1566,37 @@ export interface VideoPlayerProps {
   isSpeakerMuted?: boolean;
   /** Toggles incoming-audio mute */
   onSpeakerToggle?: () => void;
+  /** Whether the device is recording to its SD card (shows the REC badge) */
+  isRecording?: boolean;
+  /** Elapsed recording time for the REC badge */
+  recordingElapsedMs?: number;
+  /** Toggles SD recording (record button hidden when omitted) */
+  onRecordToggle?: () => void;
+  /** Playback state of this session; the playback bar shows when not idle */
+  playback?: CameraPlaybackState | null;
+  /** Pauses recording playback */
+  onPlaybackPause?: () => void;
+  /** Resumes recording playback */
+  onPlaybackResume?: () => void;
+  /** Seeks recording playback to an absolute position (ms) */
+  onPlaybackSeek?: (posMs: number) => void;
+  /** Ends playback and returns this session to live video */
+  onBackToLive?: () => void;
+  /**
+   * Path the SD-card playback is streamed over (named after "Camera SD card"
+   * in the badge); null hides the badge
+   */
+  playbackSource?: "lan" | "cloud" | null;
+  /** Path of the live session (LAN or remote) for the HUD's link pill; null when unknown */
+  sessionPath?: "lan" | "cloud" | null;
+  /** Exports and shares the recording being played (button hidden when omitted) */
+  onPlaybackShare?: () => void;
+  /** Deletes the recording being played (button hidden when omitted) */
+  onPlaybackDelete?: () => void;
+  /** Live detection boxes (full-frame normalised) drawn over the video; empty or stale = nothing drawn */
+  detectionBoxes?: { x: number; y: number; w: number; h: number; s: number; l: string }[];
+  /** Pixel size of the camera frame the boxes refer to (defaults to 16:9) */
+  detectionFrame?: { width: number; height: number };
 }
 
 /**
@@ -1599,6 +1637,22 @@ export interface ControlsProps {
   onStatsPress?: () => void;
   /** Safe-area insets, used to keep fullscreen controls clear of the notch/nav bar in landscape */
   safeAreaInsets?: { top: number; right: number; bottom: number; left: number };
+  /** Whether the device is recording to its SD card (REC pill) */
+  isRecording?: boolean;
+  /** Elapsed recording time for the REC pill */
+  recordingElapsedMs?: number;
+  /** A recording plays in this session instead of live video */
+  isPlaybackActive?: boolean;
+  /** Recording frames are in flight but not on screen yet */
+  isBuffering?: boolean;
+  /** Path the SD-card playback is streamed over (source pill); null hides it */
+  playbackSource?: "lan" | "cloud" | null;
+  /** Path of the live session (link pill); null when unknown */
+  sessionPath?: "lan" | "cloud" | null;
+  /** Latest stream stats for the link / quality pill */
+  stats?: VideoStats | null;
+  /** The stream details are open (link pill highlighted) */
+  statsOpen?: boolean;
 }
 
 /**

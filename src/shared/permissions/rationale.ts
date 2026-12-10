@@ -18,6 +18,7 @@ import {
   PERMISSION_PURPOSE_CHAT_CAMERA,
   PERMISSION_PURPOSE_MICROPHONE,
   PERMISSION_PURPOSE_NOTIFICATIONS,
+  PERMISSION_PURPOSE_PHONE_CAMERA_FEED,
   PERMISSION_PURPOSE_PHOTOS,
   type PermissionPurpose,
 } from "./types";
@@ -164,6 +165,34 @@ export async function ensureMicrophonePermission(): Promise<boolean> {
     }
     const result = await requestWithPurpose(PERMISSION_PURPOSE_MICROPHONE, () =>
       PermissionsAndroid.request(permission),
+    );
+    return result === PermissionsAndroid.RESULTS.GRANTED;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Camera permission for sending the phone camera to a camera device's screen
+ * (two-way video in the live view), explaining first.
+ *
+ * Android only: an already-granted camera shows no dialog. iOS and web
+ * resolve true and the OS asks on getUserMedia. PermissionsAndroid is read
+ * only after the platform check, because react-native-web has none.
+ * @returns False on "Not now", denial or error, so the phone camera stays off.
+ */
+export async function ensurePhoneCameraFeedPermission(): Promise<boolean> {
+  if (Platform.OS !== "android") {
+    return true;
+  }
+  try {
+    const permission = PermissionsAndroid.PERMISSIONS.CAMERA;
+    if (await PermissionsAndroid.check(permission)) {
+      return true;
+    }
+    const result = await requestWithPurpose(
+      PERMISSION_PURPOSE_PHONE_CAMERA_FEED,
+      () => PermissionsAndroid.request(permission),
     );
     return result === PermissionsAndroid.RESULTS.GRANTED;
   } catch {

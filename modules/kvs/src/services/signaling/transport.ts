@@ -394,6 +394,16 @@ export class KvsSignalingClient {
   }
 
   /**
+   * Whether the WebSocket is connected and ready to send. Lets a host decide
+   * whether a pre-opened (pre-warmed) client can be reused at stream start
+   * instead of opening a fresh connection.
+   * @returns True when the socket is open.
+   */
+  isOpen(): boolean {
+    return this.isConnected;
+  }
+
+  /**
    * Opens the signed WebSocket and waits until connected (or timeout / error).
    * Idempotent if already connected; concurrent callers share one in-flight open.
    * @returns Resolves when the socket is open.

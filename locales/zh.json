@@ -40,6 +40,12 @@
         "feature": "与摄像头设备进行双向语音对讲",
         "purpose": "实时画面开始时会打开麦克风，但默认静音；仅在您打开实时画面中的麦克风按钮期间，语音才会传输至该摄像头设备。本应用不会录制或存储您的语音。"
       },
+      "phoneCameraFeed": {
+        "title": "是否允许访问摄像头？",
+        "permissions": "摄像头",
+        "feature": "在摄像头设备的屏幕上显示手机摄像头画面",
+        "purpose": "仅在您打开实时画面中的手机摄像头按钮时才会开启摄像头；开启期间，画面会传输至该摄像头设备的屏幕上显示，关闭后即停止。本应用不会录制或存储该画面。"
+      },
       "photos": {
         "title": "是否允许访问照片？",
         "permissions": "照片和媒体内容",
@@ -606,12 +612,302 @@
     },
     "camera": {
       "gallery": "摄像头图库",
+      "recording": {
+        "record": "录像",
+        "stop": "停止录像",
+        "recording": "REC",
+        "recordings": "录像列表",
+        "empty": "SD 卡上没有录像",
+        "play": "播放",
+        "pause": "暂停",
+        "buffering": "缓冲中...",
+        "backToLive": "返回直播",
+        "delete": "删除录像",
+        "deleteConfirm": "确定从 SD 卡删除此录像？此操作无法撤销。",
+        "unsyncedClock": "时钟未同步",
+        "noAudio": "无音频",
+        "loadMore": "加载更多",
+        "close": "关闭",
+        "cancel": "取消",
+        "share": "分享录像",
+        "exporting": "正在准备视频…",
+        "exportProgress": "正在从摄像头 SD 卡复制：{{done}} / {{total}}",
+        "shareTitle": "分享录像",
+        "offlineHint": "未在串流：显示摄像头最近上报的列表。播放或分享将开始串流。",
+        "sourcePhone": "本机播放",
+        "sourceSd": "摄像头 SD 卡",
+        "sourceSdLan": "摄像头 SD 卡 · 经 Wi-Fi",
+        "sourceSdRemote": "摄像头 SD 卡 · 经互联网",
+        "sourceCloud": "云端存储",
+        "onCamera": "在摄像头 SD 卡上",
+        "savedTag": "已保存到手机",
+        "shareShort": "分享",
+        "deleteShort": "删除",
+        "download": "保存到手机",
+        "downloading": "正在保存到手机…",
+        "saved": "已保存到本机",
+        "onThisPhone": "本机上的录像",
+        "deleteLocal": "从手机移除",
+        "deleteLocalConfirm": "要从手机移除此副本吗？摄像头 SD 卡上的录像不受影响。",
+        "noLocalPlayer": "无法播放此文件",
+        "viaLan": "同一 Wi-Fi：直接从摄像头复制",
+        "notConnected": "请先开始视频流以浏览录像",
+        "noSdCard": "摄像头未插入 SD 卡",
+        "sdFull": "SD 卡已满",
+        "errors": {
+          "busy": "摄像头正忙，请重试",
+          "notFound": "未找到该录像",
+          "badArgs": "摄像头拒绝了该请求",
+          "internal": "摄像头错误",
+          "timeout": "摄像头未响应",
+          "notReady": "控制通道未连接",
+          "startFailed": "开始录像失败",
+          "stopFailed": "停止录像失败",
+          "listFailed": "加载录像列表失败",
+          "deleteFailed": "删除录像失败",
+          "playFailed": "播放录像失败",
+          "playbackFailed": "播放控制失败",
+          "exportFailed": "导出录像失败",
+          "downloadFailed": "保存录像失败",
+          "shareUnavailable": "此设备不支持分享"
+        },
+        "emptyPhone": "本机没有保存的副本"
+      },
+      "photo": {
+        "photos": "照片",
+        "take": "拍照",
+        "taking": "正在拍照…",
+        "taken": "照片已保存到摄像头 SD 卡",
+        "empty": "SD 卡上没有照片",
+        "offlineHint": "未在串流：显示摄像头最近上报的列表。打开照片将开始串流（同一 Wi-Fi 下除外）。",
+        "save": "保存到手机",
+        "saved": "照片已保存到本机",
+        "share": "分享照片",
+        "shareTitle": "分享照片",
+        "delete": "删除照片",
+        "deleteConfirm": "确定从 SD 卡删除此照片？此操作无法撤销。",
+        "deleteLocalConfirm": "要从手机移除此副本吗？摄像头 SD 卡上的照片不受影响。",
+        "errors": {
+          "takeFailed": "拍照失败",
+          "listFailed": "加载照片失败",
+          "deleteFailed": "删除照片失败",
+          "loadFailed": "加载照片失败",
+          "saveFailed": "保存照片失败"
+        },
+        "emptyPhone": "本机没有保存的副本"
+      },
+      "cloud": {
+        "upload": "上传到云端",
+        "uploadShort": "上传",
+        "uploadingShort": "上传中…",
+        "inCloud": "已在云端",
+        "uploaded": "已复制到云端",
+        "failed": "云端上传失败",
+        "busy": "摄像头正在上传，请稍后再试",
+        "notConfigured": "此摄像头未配置云端存储桶",
+        "uploadingTitle": "正在上传到云端…",
+        "uploadProgress": "正在发送到云端：{{done}} / {{total}}",
+        "forbidden": "应用无权写入摄像头的云端存储",
+        "inTheCloud": "云端",
+        "emptyRecordings": "云端没有录像",
+        "mp4Copy": "MP4 · 从云端流式播放",
+        "rawCopy": "摄像头原始文件 · 播放前先下载",
+        "delete": "从云端删除",
+        "deleteConfirm": "要从云端存储桶删除此副本吗？摄像头 SD 卡上的录像不受影响。",
+        "deleteFailed": "从云端删除失败",
+        "emptyPhotos": "云端没有照片",
+        "deletePhotoConfirm": "要从云端存储桶删除此副本吗？摄像头 SD 卡上的照片不受影响。",
+        "notConfiguredHint": "此摄像头尚未上报云端存储信息。其所在的部署可能未提供文件存储，或摄像头固件需要更新。",
+        "needsCamera": "需要连接摄像头来授权上传（由摄像头签名）。请确认摄像头在线后重试。"
+      },
+      "gesture": {
+        "armed": "已开启 · 随直播自动启动",
+        "unavailable": "此摄像头不支持手势识别",
+        "detected": "检测到{{name}}",
+        "analyzing": "正在描述画面…",
+        "done": "{{seconds}} 秒内完成描述",
+        "failed": "无法获取描述",
+        "lastAlert": "最近提醒",
+        "liveAlert": "实时提醒",
+        "justNow": "刚刚",
+        "viewPhoto": "查看照片",
+        "dismiss": "关闭",
+        "noPhoto": "照片不可用",
+        "confidence": "匹配度 {{score}}%",
+        "names": {
+          "like": "点赞",
+          "dislike": "差评",
+          "two": "剪刀手",
+          "ok": "OK 手势",
+          "five": "张开手掌",
+          "one": "一根手指",
+          "three": "三根手指",
+          "four": "四根手指",
+          "call": "打电话手势",
+          "no_gesture": "手",
+          "face": "人"
+        },
+        "errors": {
+          "toggleFailed": "无法更改手势提醒设置",
+          "loadFailed": "加载提醒照片失败"
+        },
+        "face": {
+          "title": "人脸提醒",
+          "subtitle": "串流时，摄像头会识别人脸，在画面上标出并描述看到的人。",
+          "subtitleOff": "开启后，摄像头可识别人脸，实时标出并描述看到的人。",
+          "watching": "正在识别人脸"
+        },
+        "gesture": {
+          "title": "点赞手势提醒",
+          "subtitle": "串流时，摄像头会识别竖起大拇指的手势，拍照并描述画面。",
+          "subtitleOff": "开启后，摄像头可识别点赞手势并描述所见画面。",
+          "watching": "正在识别点赞手势"
+        },
+        "detectedBox": "人脸",
+        "heldForCamera": "手机摄像头开启时暂停"
+      },
+      "mic": {
+        "title": "摄像头麦克风",
+        "subtitleOn": "摄像头的声音会发送给观看者",
+        "subtitleOff": "已关闭：不发送摄像头声音，摄像头上的视频更流畅",
+        "errors": {
+          "toggleFailed": "无法更改摄像头麦克风"
+        }
+      },
       "capture": {
         "button": "拍摄摄像头快照",
         "capturing": "正在拍摄…",
         "submitted": "文件上传请求已提交",
         "failed": "拍摄快照失败",
         "timedOut": "拍摄超时"
+      },
+      "select": {
+        "select": "选择",
+        "cancel": "取消",
+        "selectedCount": "已选择 {{count}} 项",
+        "selectAll": "全选",
+        "selectNone": "取消全选",
+        "saveShort": "保存",
+        "deleting": "正在删除 {{done}}/{{total}}…",
+        "saving": "正在保存 {{done}}/{{total}}…",
+        "uploading": "正在上传 {{done}}/{{total}}…",
+        "deleteRecordings": "确定从 SD 卡删除所选的 {{count}} 个录像？此操作无法撤销。",
+        "deletePhotos": "确定从 SD 卡删除所选的 {{count}} 张照片？此操作无法撤销。",
+        "allSaved": "所选项目均已保存到本机",
+        "allInCloud": "所选项目均已在云端",
+        "batchItem": "第 {{index}}/{{count}} 项",
+        "savedCount": "已保存 {{count}} 项到本机",
+        "uploadedCount": "已复制 {{count}} 项到云端"
+      },
+      "ui": {
+        "status": {
+          "live": "直播",
+          "connecting": "连接中",
+          "offline": "离线",
+          "error": "错误",
+          "playback": "回放"
+        },
+        "link": {
+          "lan": "局域网",
+          "remote": "远程"
+        },
+        "tapToGoLive": "点击开始直播",
+        "unavailable": "暂无法直播",
+        "connecting": "正在连接…",
+        "connectionLost": "无法连接摄像头",
+        "retry": "重试",
+        "fullscreen": "全屏",
+        "exitFullscreen": "退出全屏",
+        "stopLive": "停止直播",
+        "details": "串流详情",
+        "dock": {
+          "talk": "对讲",
+          "talking": "通话中",
+          "sound": "声音",
+          "muted": "已静音",
+          "record": "录像",
+          "photo": "拍照",
+          "videoCall": "视频通话",
+          "onCall": "视频中"
+        },
+        "sections": {
+          "ai": "AI 视觉",
+          "aiCaption": "本地人脸检测 · ESP Private Agent",
+          "library": "媒体库",
+          "libraryCaption": "默认存 SD 卡 · 按需存手机或云端",
+          "device": "摄像头"
+        },
+        "library": {
+          "recordings": "录像",
+          "photos": "照片",
+          "storage": "SD 卡 · 手机 · 云端",
+          "gallery": "图库",
+          "galleryCaption": "快照与片段"
+        },
+        "alert": {
+          "aiSummary": "AI 场景描述",
+          "empty": "暂无提醒",
+          "emptyHint": "有人出现时，及时提醒并描述现场。"
+        },
+        "storage": {
+          "sd": "SD 卡",
+          "phone": "手机",
+          "cloud": "云端",
+          "title": "存储位置",
+          "sdCard": "摄像头 SD 卡",
+          "sdCaption": "录制在摄像头上",
+          "thisPhone": "本机",
+          "phoneCaption": "复制到本机",
+          "cloudStorage": "云端存储",
+          "cloudCaption": "复制到您的云端",
+          "default": "默认",
+          "save": "保存",
+          "upload": "上传",
+          "saved": "已保存",
+          "uploaded": "已上传",
+          "more": "更多操作",
+          "deleteFromSd": "从 SD 卡删除"
+        },
+        "playback": {
+          "live": "直播"
+        }
+      },
+      "errors": {
+        "channelNameRequired": "视频串流需要通道名称",
+        "failedToGetCredentials": "获取 AWS 凭证失败",
+        "signalingError": "信令出错",
+        "failedToStartStreaming": "开始串流失败",
+        "connectionFailed": "连接失败"
+      },
+      "loading": "正在连接视频…",
+      "connectionState": {
+        "connected": "已连接",
+        "disconnected": "未连接",
+        "live": "直播",
+        "error": "错误",
+        "unknown": "未知"
+      },
+      "stats": {
+        "loading": "正在加载统计…",
+        "title": "视频统计",
+        "sections": {
+          "video": "视频",
+          "network": "网络"
+        },
+        "labels": {
+          "resolution": "分辨率",
+          "currentFps": "当前帧率",
+          "receivedFps": "接收帧率",
+          "droppedFps": "丢帧率",
+          "framesDropped": "丢帧数",
+          "codec": "编码",
+          "bitrate": "码率",
+          "totalData": "总数据量",
+          "packetsRx": "接收包数",
+          "packetsLost": "丢包数",
+          "lossPercent": "丢包率",
+          "jitter": "抖动"
+        }
       }
     },
     "addDeviceSelection": {

@@ -198,6 +198,27 @@ export const ActiveSDK = (getRegionConfig().activeSdk ||
  * RainMaker Classic and RainMaker Neo base adaptors are all registered
  * (see integrations/index.ts).
  */
+/**
+ * Where camera cloud copies live: the deployment's S3 files bucket
+ * and the key prefix. From the scanned deployment config first, then the
+ * region env. `bucket` is undefined when the deployment did not provide one.
+ * @returns Bucket name and key prefix.
+ */
+export function getRMNeoFilesConfig(): { bucket?: string; prefix: string } {
+  const activeSdk = getResolvedActiveSdk();
+  const override =
+    activeSdk != null && isRmneoStackSdkId(activeSdk)
+      ? (runtimeConfigManager.config as ESPRMNeoRuntimeConfig | null)
+      : null;
+  const rmneoSdk = (getRegionConfig().rmneoSdk ?? {}) as Record<string, string | undefined>;
+  const bucket = override?.filesBucket ?? rmneoSdk.filesBucket;
+  const prefix = override?.filesPrefix ?? rmneoSdk.filesPrefix;
+  return {
+    bucket: bucket && bucket.trim() ? bucket.trim() : undefined,
+    prefix: prefix && prefix.trim() ? prefix.trim().replace(/^\/+|\/+$/g, "") : "node-data",
+  };
+}
+
 export function getResolvedActiveSdk(): SDKIdentifier {
   return (
     normalizeSdkIdentifier(runtimeConfigManager.activeSdk) ??

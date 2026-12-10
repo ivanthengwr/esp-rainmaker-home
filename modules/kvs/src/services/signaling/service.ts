@@ -163,6 +163,17 @@ export class KvsSignalingService {
   }
 
   /**
+   * Returns ICE servers already cached for the channel without any network
+   * call, or null when missing/expired. Lets a LAN (local-control) peer
+   * connection reuse the pre-fetched STUN/TURN set as its reflexive fallback.
+   * @param channelName - Channel name used as the cache key.
+   * @returns Cached ICE server list or null.
+   */
+  getCachedIceServers(channelName: string): IceServer[] | null {
+    return this.cache.getCachedIceServers(channelName);
+  }
+
+  /**
    * Creates a viewer WebSocket signaling client using bound region/credentials.
    * @param options - Channel ARN, WSS endpoint, and viewer client id.
    * @returns A {@link KvsSignalingClient} ready for `open()`.

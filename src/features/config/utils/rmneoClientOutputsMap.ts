@@ -179,6 +179,8 @@ export function mapRmneoClientOutputsToScannedPayload(
     awsRegion,
     iotEndpoint: normalizeIotEndpoint(iotRaw),
     dashboardUrl: readDashboardUrlFromClientOutputs(value),
+    // Camera cloud copies (photos / recordings) live in this bucket; optional.
+    filesBucket: readNonEmptyString(stack, "FilesBucketName"),
   };
 
   // Same SDK id Landing uses for built-in Neo (`getBuiltInNeoSdkId`): native

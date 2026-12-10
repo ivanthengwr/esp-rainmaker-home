@@ -133,6 +133,8 @@ function buildRegionConfig(env: Record<string, string>) {
       userApiBase: env.RMNEO_USER_API_BASE,
       awsRegion: env.RMNEO_AWS_REGION,
       iotEndpoint: env.RMNEO_IOT_ENDPOINT,
+      filesBucket: env.RMNEO_FILES_BUCKET,
+      filesPrefix: env.RMNEO_FILES_PREFIX,
     },
     websiteLinks: {
       website: env.WEBSITE_LINK,
@@ -158,6 +160,8 @@ function buildRegionConfig(env: Record<string, string>) {
       enableControlGroups: flag(env.ENABLE_CONTROL_GROUPS),
       enableOnNetworkProvisioning: flag(env.ENABLE_ON_NETWORK_PROVISIONING),
       enableSoftApProvisioning: optInFlag(env.ENABLE_SOFTAP_PROVISIONING),
+      enableCameraRecording: flag(env.ENABLE_CAMERA_RECORDING),
+      enableCameraGestureAlerts: flag(env.ENABLE_CAMERA_GESTURE_ALERTS),
       thirdPartyAuthProviders: flag(env.ENABLE_THIRD_PARTY_AUTH)
         ? splitCsv(env.THIRD_PARTY_AUTH_ENABLED_PROVIDERS)
         : [],
@@ -430,6 +434,9 @@ export default {
           process.env.ENABLE_ON_NETWORK_PROVISIONING !== "false",
         enableSoftApProvisioning: process.env.ENABLE_SOFTAP_PROVISIONING === "true",
         enableBackendSelector: process.env.ENABLE_BACKEND_SELECTOR !== "false",
+        enableCameraRecording: process.env.ENABLE_CAMERA_RECORDING !== "false",
+        enableCameraGestureAlerts:
+          process.env.ENABLE_CAMERA_GESTURE_ALERTS !== "false",
       }
 
     }

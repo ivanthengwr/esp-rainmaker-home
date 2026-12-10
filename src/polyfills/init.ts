@@ -120,15 +120,21 @@ global.crypto.createHmac = (algorithm: string, key: any) => {
   };
 };
 
+// AWS SDK v3 calls this for every request (invocation id). Read randomness from
+// global.crypto.getRandomValues at call time rather than CryptoJS.lib.WordArray.random:
+// crypto-js caches `global.crypto` when it is first loaded, so if anything loads it
+// before react-native-get-random-values it has no random source for the app's lifetime.
 (global.crypto as any).randomUUID = (): string => {
-  const randomBytes = CryptoJS.lib.WordArray.random(16);
-  const hexString = randomBytes.toString(CryptoJS.enc.Hex);
+  const bytes = global.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   return [
-    hexString.substr(0, 8),
-    hexString.substr(8, 4),
-    '4' + hexString.substr(13, 3),
-    ((parseInt(hexString.substr(16, 1), 16) & 0x3) | 0x8).toString(16) + hexString.substr(17, 3),
-    hexString.substr(20, 12),
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
   ].join('-');
 };
 

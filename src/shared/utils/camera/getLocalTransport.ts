@@ -33,8 +33,11 @@ export function getLocalTransport(
   registeredTransports?: Partial<Record<string, ESPCDFTransportConfig>> | null
 ): LocalTransportConfig | null {
   const transports = registeredTransports ?? node?.availableTransports;
-  const baseUrl = transports?.[ESPCDFNodeTransport.LOCAL]?.metadata?.baseUrl;
+  const localMetadata = transports?.[ESPCDFNodeTransport.LOCAL]?.metadata;
+  const baseUrl = localMetadata?.baseUrl;
   if (!baseUrl) return null;
+  const protocol =
+    typeof localMetadata?.protocol === "string" ? localMetadata.protocol : undefined;
 
   const service = node?.services?.find(
     (s) => s.type === ESPRM_LOCAL_CONTROL_SERVICE
@@ -49,5 +52,5 @@ export function getLocalTransport(
     }
   }
 
-  return { baseUrl: String(baseUrl), securityType, pop };
+  return { baseUrl: String(baseUrl), securityType, pop, protocol };
 }
