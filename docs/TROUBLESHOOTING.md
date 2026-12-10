@@ -10,6 +10,7 @@ This document provides solutions to common issues you might encounter while deve
 - [Android-Specific Issues](#android-specific-issues)
 - [Development Build Issues](#development-build-issues)
 - [Network & Connectivity Issues](#network--connectivity-issues)
+  - [Camera SD Playback Logs (Android)](#camera-sd-playback-logs-android)
 
 ## Environment Verification
 
@@ -351,6 +352,25 @@ npm start -- --reset-cache
 - Check mDNS configuration
 - Verify local discovery adapter configuration
 - Check network permissions in app settings
+
+### Camera SD Playback Logs (Android)
+
+**Problem**: A photo or recording from the camera's SD card does not open, or plays badly, and you need logs.
+
+**Solution**: The app logs every SD playback step, including in release builds. Photo lines start with `[SdPhoto]` and recording lines with `[SdVideo]`. Clear the log, reproduce the problem, then save the log:
+
+```bash
+adb logcat -c
+# reproduce: open a photo / play a recording from the camera's SD card
+adb logcat -d -s ReactNativeJS | grep -E "\[(SdPhoto|SdVideo)\]" > sd-playback.log
+```
+
+To watch the lines live instead: `adb logcat -s ReactNativeJS | grep -E "\[(SdPhoto|SdVideo)\]"`.
+
+What the lines show:
+
+- `[SdPhoto]`: phone cache hit, LAN or channel fetch with its time, and the fallback from LAN to the channel. Thumbnails are logged only when they fail.
+- `[SdVideo]`: `rec.play` request and reply time, whether a playback-only session was started and over which path (LAN or cloud), buffering and playing, the device's state changes, pause, resume, seek, back to live, end of recording, and the channel closing during playback.
 
 ## Useful Commands Reference
 
