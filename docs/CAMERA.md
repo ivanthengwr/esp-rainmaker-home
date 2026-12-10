@@ -48,6 +48,27 @@ on unless set to `false`), and the optional `RMNEO_FILES_BUCKET` / `RMNEO_FILES_
 - New native modules (`expo-video`, `expo-sharing`) mean this needs its own build; it cannot
   be delivered as an update to the store app.
 
+## Building an APK of this fork
+
+Sign it with your own key and give it its own application id, so it installs beside the
+store app. Nothing below goes into the repository: `.env*` files and keystores are ignored.
+
+1. Node 22.22.3 and `npm ci`.
+2. `cp .env.global.example .env.global`, then set in `.env.global`:
+   - `ANDROID_APP_APPLICATION_ID` to an id of your own and `APP_NAME` to a name of your own;
+   - `ENABLE_NOTIFICATIONS=false` and `ENABLE_NATIVE_GOOGLE_SIGN_IN=false` (both need
+     Firebase / Google project files registered for the application id);
+   - `ANDROID_KEYSTORE_FILE` (relative to `android/app/`), `ANDROID_KEYSTORE_PASSWORD`,
+     `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` for a keystore you made with `keytool`.
+3. `npm run build:android:global`. The APK is under
+   `android/app/build/outputs/apk/global/release/`.
+4. The build step rewrites a few tracked files under `android/` with the values from your
+   env file. Put them back before committing: `git checkout -- android`.
+
+The example file already points at the public ESP RainMaker deployments. If the store app is
+on the same phone, both answer the `rainmaker://` sign-in redirect: Android asks which one to
+open after a Google or Apple sign-in; email and password sign-in is not affected.
+
 ## Not covered
 
 - iOS has not been tested with these additions.
