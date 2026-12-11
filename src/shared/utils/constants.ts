@@ -1244,6 +1244,12 @@ export const ESPRM_CAMERA_MIC_PARAM_NAME = "Microphone";
  */
 export const ESPRM_CAMERA_CLOUD_FILES_PARAM_NAME = "CloudFiles";
 /**
+ * Camera device param naming the ESP Private Agents agent the camera sends its
+ * pictures to (image analyzer, alert descriptions). Written by the app when the
+ * user picks one of their agents; "" when none is set.
+ */
+export const ESPRM_CAMERA_AGENT_ID_PARAM_NAME = "Agent ID";
+/**
  * Camera device param carrying the latest finished gesture alert:
  * `<ts_ms>,<alert_id>,<gesture>,<photo_id>,<score_pct>,<text>` (text last, may contain commas).
  */

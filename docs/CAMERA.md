@@ -14,6 +14,8 @@ this fork was written for; see its `docs/protocol.md`).
   storage, and browse those copies with the camera switched off.
 - **Face or gesture alerts**: a switch for on-device detection, a card with the latest alert,
   its picture and the description the camera attached.
+- **Agent picker**: sign in to ESP Private Agents and choose which of your agents describes
+  the camera's pictures; the app hands the camera that sign-in and the agent id.
 - **Phone camera feed**: send the phone's camera to the camera's screen (two-way video).
 - **Camera microphone switch**, a redesigned control dock and fullscreen player.
 
@@ -21,7 +23,7 @@ this fork was written for; see its `docs/protocol.md`).
 
 - The camera panel appears for a device of type `esp.device.camera`; streaming needs its
   `esp.param.channel` parameter. The extra controls appear when the device has the matching
-  parameters (`Recordings`, `Photos`, `GestureDetect`, `Microphone`).
+  parameters (`Recordings`, `Photos`, `GestureDetect`, `Microphone`, `Agent ID`).
 - Recordings, photos and alerts are driven over a WebRTC data channel named `rec`, and over
   the camera's LAN file server when the phone is on the same network.
 - **Cloud storage location.** The app needs the bucket, its region and the key prefix. It
@@ -30,6 +32,16 @@ this fork was written for; see its `docs/protocol.md`).
   the camera's hidden `CloudFiles` parameter, `bucket=<name>;region=<region>;prefix=<prefix>`,
   which the camera fills in from its own deployment. The value is validated before use
   (`src/shared/utils/camera/cloudFilesParam.ts`).
+- **Agent.** The "AI agent" row appears when the camera has an `Agent ID` parameter. Picking
+  an agent writes the agents refresh token to the node's `esp.service.agent-auth` service and
+  then the agent's id to `Agent ID` (`src/shared/utils/camera/cameraAgent.ts`).
+- **Agents sign-in.** The agents service takes ESP RainMaker accounts. With the classic SDK
+  that is the app's own sign-in. A RainMaker Neo sign-in is a different identity system
+  (upstream switches its agent features off there), so on Neo the sheet has its own
+  "Sign in to ESP Private Agents": the hosted sign-in page (`THIRD_PARTY_AUTH_AUTH_URL`,
+  `THIRD_PARTY_AUTH_CLIENT_ID`, `THIRD_PARTY_AUTH_REDIRECT_URL`) through the existing native
+  OAuth module. That refresh token is kept apart from the app session and is used only to
+  list the user's agents and to hand to cameras (`src/shared/utils/camera/agentsAccount.ts`).
 - Credentials for the bucket and for KVS come from the deployment's assumed-roles API for
   that node; nothing is stored in the app.
 

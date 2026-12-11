@@ -1302,6 +1302,34 @@
           "toggleFailed": "Could not change the camera microphone"
         }
       },
+      "agent": {
+        "title": "AI agent",
+        "subtitleNone": "Not set · tap to choose one of your agents",
+        "sheetTitle": "Choose an agent",
+        "sheetCaption": "The camera sends its pictures to this agent, signed in as you, to describe scenes and alerts.",
+        "signInHint": "Sign in to ESP Private Agents with your ESP RainMaker account to see your agents.",
+        "signInExpired": "Your ESP Private Agents sign-in has expired. Sign in again to see your agents.",
+        "appSignInNeeded": "Sign in to the app again to see your agents.",
+        "signIn": "Sign in to ESP Private Agents",
+        "signedInAs": "Signed in as {{name}}",
+        "signedIn": "Signed in to ESP Private Agents",
+        "signOut": "Sign out",
+        "retry": "Try again",
+        "empty": "No agents found",
+        "emptyHint": "Create an agent that accepts images in the ESP Private Agents dashboard, then come back here.",
+        "remove": "Remove agent from this camera",
+        "set": "The camera now uses {{name}}",
+        "removed": "Agent removed from the camera",
+        "sources": {
+          "user": "Your agent",
+          "template": "Public agent"
+        },
+        "errors": {
+          "setFailed": "Could not change the camera's agent",
+          "signInFailed": "Sign-in did not complete",
+          "loadFailed": "Could not load your agents"
+        }
+      },
       "capture": {
         "button": "Take Camera Snapshot",
         "capturing": "Capturing…",

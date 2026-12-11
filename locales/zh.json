@@ -774,6 +774,34 @@
           "toggleFailed": "无法更改摄像头麦克风"
         }
       },
+      "agent": {
+        "title": "AI 智能体",
+        "subtitleNone": "未设置 · 点击选择你的智能体",
+        "sheetTitle": "选择智能体",
+        "sheetCaption": "摄像头会以你的账号把画面发送给该智能体，用于描述场景和提醒。",
+        "signInHint": "使用 ESP RainMaker 账号登录 ESP Private Agents，以查看你的智能体。",
+        "signInExpired": "ESP Private Agents 登录已过期，请重新登录以查看你的智能体。",
+        "appSignInNeeded": "请重新登录应用以查看你的智能体。",
+        "signIn": "登录 ESP Private Agents",
+        "signedInAs": "已登录：{{name}}",
+        "signedIn": "已登录 ESP Private Agents",
+        "signOut": "退出登录",
+        "retry": "重试",
+        "empty": "未找到智能体",
+        "emptyHint": "请先在 ESP Private Agents 控制台创建一个支持图片的智能体，然后返回此处。",
+        "remove": "从此摄像头移除智能体",
+        "set": "摄像头现在使用 {{name}}",
+        "removed": "已从摄像头移除智能体",
+        "sources": {
+          "user": "你的智能体",
+          "template": "公共智能体"
+        },
+        "errors": {
+          "setFailed": "无法更改摄像头的智能体",
+          "signInFailed": "登录未完成",
+          "loadFailed": "无法加载你的智能体"
+        }
+      },
       "capture": {
         "button": "拍摄摄像头快照",
         "capturing": "正在拍摄…",

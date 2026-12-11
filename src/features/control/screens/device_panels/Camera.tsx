@@ -28,6 +28,7 @@ import { useCDF } from "@shared/hooks/useCDF";
 import { useToast } from "@shared/hooks/useToast";
 import { useCameraWebRTC } from "@shared/hooks/useCameraWebRTC";
 import { getLocalTransport } from "@shared/utils/camera/getLocalTransport";
+import { findCameraAgentIdParam } from "@shared/utils/camera/cameraAgent";
 import { useCameraCommand } from "../../hooks/useCameraCommand";
 import {
   CameraRecordingsSheet,
@@ -38,6 +39,7 @@ import {
   GestureAlertCard,
   GestureAlertPlaceholder,
   GestureDetectToggle,
+  CameraAgentRow,
   CameraMicToggle,
   CameraControlDock,
   CameraSection,
@@ -617,6 +619,11 @@ const Camera: React.FC<ControlPanelProps> = ({
       setGestureBusy(false);
     }
   }, [gestureBusy, recControlReady, gestureDetect?.available, setGestureDetectEnabled, gestureDetectParam, toast, t]);
+
+  // ---- Agent ------------------------------------------------------------------
+  // The agent that describes the camera's pictures is picked in the app; older
+  // firmware has no `Agent ID` param (the agent is set on its console): no row.
+  const cameraAgentParam = findCameraAgentIdParam(device);
 
   // ---- Camera microphone ----------------------------------------------------
   // The camera's own mic (the live view's mic button is the phone's). Off stops
@@ -1378,7 +1385,7 @@ const Camera: React.FC<ControlPanelProps> = ({
         )}
 
         {/* AI Vision: the latest alert with the agent's description, and the detection switch */}
-        {gestureSupported && (
+        {(gestureSupported || cameraAgentParam) && (
           <CameraSection
             title={t("device.camera.ui.sections.ai")}
             caption={t("device.camera.ui.sections.aiCaption")}
@@ -1386,7 +1393,7 @@ const Camera: React.FC<ControlPanelProps> = ({
             iconColor={cameraTheme.aiText}
             qaId="section_camera_ai"
           >
-            {shownGestureAlert ? (
+            {!gestureSupported ? null : shownGestureAlert ? (
               <GestureAlertCard
                 alert={shownGestureAlert.alert}
                 kind={shownGestureAlert.alert.gesture === "face" ? "face" : "gesture"}
@@ -1398,17 +1405,20 @@ const Camera: React.FC<ControlPanelProps> = ({
             ) : (
               <GestureAlertPlaceholder />
             )}
-            <View style={styles.stackGap} />
+            {gestureSupported && <View style={styles.stackGap} />}
             <CameraGroup>
-              <GestureDetectToggle
-                kind={gestureDetect?.kind ?? "face"}
-                enabled={!!gestureEnabled}
-                running={!!(gestureDetect?.running && recControlReady)}
-                unavailable={gestureUnavailable}
-                busy={gestureBusy}
-                held={isCameraEnabled}
-                onChange={(next) => void handleGestureToggle(next)}
-              />
+              {gestureSupported && (
+                <GestureDetectToggle
+                  kind={gestureDetect?.kind ?? "face"}
+                  enabled={!!gestureEnabled}
+                  running={!!(gestureDetect?.running && recControlReady)}
+                  unavailable={gestureUnavailable}
+                  busy={gestureBusy}
+                  held={isCameraEnabled}
+                  onChange={(next) => void handleGestureToggle(next)}
+                />
+              )}
+              {cameraAgentParam && device && <CameraAgentRow node={node} device={device} />}
             </CameraGroup>
           </CameraSection>
         )}

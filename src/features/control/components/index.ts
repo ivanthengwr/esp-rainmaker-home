@@ -25,6 +25,8 @@ export { default as GestureAlertCard, GestureAlertPlaceholder } from "./GestureA
 export type { GestureAlertCardProps } from "./GestureAlertCard";
 export { default as GestureDetectToggle } from "./GestureDetectToggle";
 export type { GestureDetectToggleProps } from "./GestureDetectToggle";
+export { default as CameraAgentRow } from "./CameraAgentRow";
+export type { CameraAgentRowProps } from "./CameraAgentRow";
 export { default as CameraMicToggle } from "./CameraMicToggle";
 export type { CameraMicToggleProps } from "./CameraMicToggle";
 export { default as CameraControlDock } from "./CameraControlDock";

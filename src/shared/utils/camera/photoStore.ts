@@ -98,10 +98,65 @@ function cacheFile(nodeId: string, photoId: string, thumb: boolean): File {
 export function getCachedPhotoUri(nodeId: string, photoId: string, thumb: boolean): string | null {
   try {
     const file = cacheFile(nodeId, photoId, thumb);
-    return file.exists ? file.uri : null;
+    return isFilled(file) ? file.uri : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * @param file - A cache slot.
+ * @returns Whether it holds a picture (an empty file is a write that failed).
+ */
+function isFilled(file: File): boolean {
+  return file.exists && (file.size ?? 0) > 0;
+}
+
+/**
+ * Puts a finished file into a cache slot. A photo never changes, and the
+ * fetches of one screen are queued: by the time a queued fetch runs, an
+ * earlier one may have filled the slot and an image view may be reading it.
+ * So a filled slot is kept as it is (deleting and rewriting it blanked the
+ * picture on screen), and a new file appears whole, by a move.
+ * @param partial - The finished file, beside the slot.
+ * @param file - The cache slot.
+ */
+function moveIntoCache(partial: File, file: File): void {
+  if (isFilled(file)) {
+    partial.delete();
+    return;
+  }
+  // The move refuses to replace a file: an empty leftover goes first.
+  if (file.exists) file.delete();
+  partial.move(file);
+}
+
+/**
+ * @param file - A cache slot.
+ * @returns The file a fetch writes to before it is moved into the slot.
+ */
+function partialFile(file: File): File {
+  const partial = new File(recordingCacheDir(), `${file.name}.part`);
+  if (partial.exists) partial.delete();
+  return partial;
+}
+
+/**
+ * Downloads a photo into its cache slot; see {@link moveIntoCache}.
+ * @param url - Where the JPEG is.
+ * @param file - The cache slot.
+ * @returns The HTTP status, or 200 when the slot was already filled.
+ */
+async function downloadIntoCache(url: string, file: File): Promise<number | undefined> {
+  if (isFilled(file)) return 200;
+  const partial = partialFile(file);
+  const result = await createDownloadResumable(url, partial.uri).downloadAsync();
+  if (!result || result.status !== 200) {
+    if (partial.exists) partial.delete();
+    return result?.status;
+  }
+  moveIntoCache(partial, file);
+  return 200;
 }
 
 /**
@@ -147,9 +202,12 @@ export async function fetchPhotoViaChannel(
     at += part.length;
   }
   const file = cacheFile(nodeId, photoId, thumb);
-  if (file.exists) file.delete();
-  file.create();
-  file.write(jpeg);
+  if (!isFilled(file)) {
+    const partial = partialFile(file);
+    partial.create();
+    partial.write(jpeg);
+    moveIntoCache(partial, file);
+  }
   return file.uri;
 }
 
@@ -173,13 +231,11 @@ export async function fetchPhotoViaLan(
   const name = `${encodeURIComponent(photoId)}${thumb ? "_t" : ""}.jpg`;
   const url = `${recHttpBaseUrl(localBaseUrl)}/photo/${name}?t=${encodeURIComponent(pop)}`;
   const file = cacheFile(nodeId, photoId, thumb);
-  if (file.exists) file.delete();
-  const result = await createDownloadResumable(url, file.uri).downloadAsync();
-  if (!result || result.status !== 200) {
-    if (file.exists) file.delete();
+  const status = await downloadIntoCache(url, file);
+  if (status !== 200) {
     throw new RecError(
-      result?.status === 401 ? REC_ERROR_CODE.BAD_ARGS : REC_ERROR_CODE.NOT_FOUND,
-      `HTTP ${result?.status ?? "error"} for photo ${photoId}`
+      status === 401 ? REC_ERROR_CODE.BAD_ARGS : REC_ERROR_CODE.NOT_FOUND,
+      `HTTP ${status ?? "error"} for photo ${photoId}`
     );
   }
   return file.uri;
@@ -195,11 +251,9 @@ export async function fetchPhotoViaLan(
  */
 export async function fetchPhotoFromUrl(url: string, nodeId: string, photoId: string): Promise<string> {
   const file = cacheFile(nodeId, photoId, false);
-  if (file.exists) file.delete();
-  const result = await createDownloadResumable(url, file.uri).downloadAsync();
-  if (!result || result.status !== 200) {
-    if (file.exists) file.delete();
-    throw new RecError(REC_ERROR_CODE.NOT_FOUND, `HTTP ${result?.status ?? "error"} for cloud photo ${photoId}`);
+  const status = await downloadIntoCache(url, file);
+  if (status !== 200) {
+    throw new RecError(REC_ERROR_CODE.NOT_FOUND, `HTTP ${status ?? "error"} for cloud photo ${photoId}`);
   }
   return file.uri;
 }

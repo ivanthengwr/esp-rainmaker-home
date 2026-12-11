@@ -241,7 +241,8 @@ const Control = () => {
             Renders only when the node exposes a refreshable auth service. The
             ai-agent panel surfaces its own refresh affordance, so skip it here
             to avoid a duplicate button. */}
-        {deviceConfig?.controlPanel !== "ai-agent" && (
+        {/* A camera takes its agents sign-in from its own "AI agent" row. */}
+        {deviceConfig?.controlPanel !== "ai-agent" && !isCamera && (
           <DeviceAuthRefreshButton node={node} />
         )}
       </ScreenWrapper>

@@ -150,9 +150,13 @@ export async function fetchAlertPhotoViaChannel(
     at += part.length;
   }
   const file = alertCacheFile(nodeId, alertId);
-  if (file.exists) file.delete();
-  file.create();
-  file.write(jpeg);
+  // An alert's picture never changes. A queued second fetch must not delete
+  // and rewrite the file the card is showing (that blanked the picture).
+  if (!file.exists || (file.size ?? 0) === 0) {
+    if (file.exists) file.delete();
+    file.create();
+    file.write(jpeg);
+  }
   return file.uri;
 }
 
